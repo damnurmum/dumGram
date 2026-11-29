@@ -2481,7 +2481,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneField.setOnEditorActionListener((textView, i, keyEvent) -> {
                 if (i == EditorInfo.IME_ACTION_NEXT) {
                     if (phoneNumberConfirmView != null) {
-                        phoneNumberConfirmView.fabButton.callOnClick();
+                        phoneNumberConfirmView.confirmTextView.callOnClick();
                         return true;
                     }
                     onNextPressed(null);
@@ -2915,11 +2915,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
                 phoneNumberConfirmView = new PhoneNumberConfirmView(fragmentView.getContext(), (ViewGroup) fragmentView, floatingButton, phoneNumber, new PhoneNumberConfirmView.IConfirmDialogCallback() {
                     @Override
-                    public void onFabPressed(PhoneNumberConfirmView confirmView, TransformableLoginButtonView fab) {
-                        onConfirm(confirmView);
-                    }
-
-                    @Override
                     public void onEditPressed(PhoneNumberConfirmView confirmView, TextView editTextView) {
                         confirmView.dismiss();
                     }
@@ -2997,13 +2992,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             }
                         }
 
-                        confirmView.animateProgress(()->{
-                            confirmView.dismiss();
-                            AndroidUtilities.runOnUIThread(()-> {
-                                onNextPressed(code);
-                                floatingButton.progressView.sync(confirmView.fabButton.progressView);
-                            }, 150);
-                        });
+                        confirmView.dismiss();
+                        AndroidUtilities.runOnUIThread(() -> onNextPressed(code), 150);
                     }
                 });
                 phoneNumberConfirmView.show();
@@ -8883,8 +8873,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         private View blurredView;
         private View dimmView;
-        private TransformableLoginButtonView fabTransform;
-        private FragmentFloatingButton fabButton;
 
         private TextView confirmMessageView;
         private TextView numberView;
@@ -8911,17 +8899,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             dimmView.setAlpha(0);
             addView(dimmView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-            fabTransform = new TransformableLoginButtonView(getContext());
-            fabTransform.setTransformType(TransformableLoginButtonView.TRANSFORM_ARROW_CHECK);
-            fabTransform.setDrawBackground(false);
-
-
-            fabButton = new FragmentFloatingButton(context, null);
-            fabButton.addView(fabTransform, LayoutHelper.createFrame(56, 56, Gravity.CENTER));
-            fabButton.addAdditionalView(fabTransform);
-            fabButton.setOnClickListener(v -> callback.onFabPressed(this, fabTransform));
-            fabButton.setContentDescription(getString(R.string.Done));
-            addView(fabButton, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.LEFT));
 
             popupLayout = new FrameLayout(context);
 
@@ -8969,17 +8946,14 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
         private final PointF pointF = new PointF();
         private void updateFabPosition() {
+            // the popup sits above where the (hidden) floating button is
             ViewPositionWatcher.computeCoordinatesInParent(fabContainer, fragmentView, pointF);
-            fabButton.setTranslationX(pointF.x);
-            fabButton.setTranslationY(pointF.y);
             requestLayout();
         }
 
         private int popupLayoutColor;
 
         private void updateColors() {
-            fabTransform.setColor(Theme.getColor(Theme.key_chats_actionIcon));
-            fabTransform.setBackgroundColor(Theme.getColor(Theme.key_chats_actionBackground));
             final int popupColor = Theme.getColor(Theme.key_dialogBackground);
             if (popupLayout.getBackground() == null) {
                 popupLayout.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), popupColor));
@@ -8992,7 +8966,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             numberView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
             editTextView.setTextColor(Theme.getColor(Theme.key_changephoneinfo_image2));
             confirmTextView.setTextColor(Theme.getColor(Theme.key_changephoneinfo_image2));
-            fabButton.updateColors();
         }
 
         @Override
@@ -9000,7 +8973,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             super.onLayout(changed, left, top, right, bottom);
 
             int height = popupLayout.getMeasuredHeight();
-            int popupBottom = (int) (fabButton.getTranslationY() - AndroidUtilities.dp(32));
+            int popupBottom = (int) (pointF.y - AndroidUtilities.dp(32));
             popupLayout.layout(popupLayout.getLeft(), popupBottom - height, popupLayout.getRight(), popupBottom);
         }
 
@@ -9031,13 +9004,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     if (AndroidUtilities.isAccessibilityTouchExplorationEnabled()) {
-                        fabButton.requestFocus();
+                        confirmTextView.requestFocus();
                     }
                 }
             });
             anim.addUpdateListener(animation -> {
                 float val = (float) animation.getAnimatedValue();
-                fabTransform.setProgress(val);
                 blurredView.setAlpha(val);
                 dimmView.setAlpha(val);
 
@@ -9048,11 +9020,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             });
             anim.setInterpolator(CubicBezierInterpolator.DEFAULT);
             anim.start();
-        }
-
-        private void animateProgress(Runnable callback) {
-            fabButton.setProgressVisible(true, true);
-            AndroidUtilities.runOnUIThread(callback, 400);
         }
 
         private void dismiss() {
@@ -9075,7 +9042,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 float val = (float) animation.getAnimatedValue();
                 blurredView.setAlpha(val);
                 dimmView.setAlpha(val);
-                fabTransform.setProgress(val);
                 popupLayout.setAlpha(val);
 
                 float scale = 0.5f + val * 0.5f;
@@ -9087,7 +9053,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
 
         private interface IConfirmDialogCallback {
-            void onFabPressed(PhoneNumberConfirmView confirmView, TransformableLoginButtonView fab);
             void onEditPressed(PhoneNumberConfirmView confirmView, TextView editTextView);
             void onConfirmPressed(PhoneNumberConfirmView confirmView, TextView confirmTextView);
             void onDismiss(PhoneNumberConfirmView confirmView);
