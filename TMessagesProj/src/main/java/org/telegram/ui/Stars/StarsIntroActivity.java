@@ -207,11 +207,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
     private AnimatedTextView starBalanceTextView;
     private TextView starBalanceTitleView;
     private ButtonWithCounterView withdrawButton;
-    private FrameLayout oneButtonsLayout;
-    private ButtonWithCounterView buyButton;
-    private LinearLayout twoButtonsLayout;
-    private ButtonWithCounterView topupButton;
-    private ButtonWithCounterView giftButton;
 
     public StarsIntroActivity() {
         setWhiteBackground(true);
@@ -422,74 +417,17 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         ThemeBind.textColor(starBalanceTitleView, Theme.key_windowBackgroundWhiteGrayText2, resourceProvider);
         balanceLayout.addView(starBalanceTitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 24, 0, 24, 0));
 
-        FrameLayout buttonsLayout = new FrameLayout(getContext());
-
-        oneButtonsLayout = new FrameLayout(getContext()) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent ev) {
-                if (twoButtons) return false;
-                return super.dispatchTouchEvent(ev);
-            }
-        };
-        buttonsLayout.addView(oneButtonsLayout);
-
-        buyButton = new ButtonWithCounterView(getContext(), resourceProvider);
-        buyButton.setRound();
-        buyButton.setText("", false);
-        buyButton.setOnClickListener(v -> {
-            if (MessagesController.getInstance(currentAccount).isFrozen()) {
-                AccountFrozenAlert.show(currentAccount);
-                return;
-            }
-            new StarsOptionsSheet(context, resourceProvider).show();
-        });
-        oneButtonsLayout.addView(buyButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.FILL));
-
-        twoButtonsLayout = new LinearLayout(getContext()) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent ev) {
-                if (!twoButtons) return false;
-                return super.dispatchTouchEvent(ev);
-            }
-        };
-        buttonsLayout.addView(twoButtonsLayout);
-
-        topupButton = new ButtonWithCounterView(getContext(), resourceProvider);
-        topupButton.setRound();
-        SpannableStringBuilder ssb = new SpannableStringBuilder("x  ");
-        ssb.setSpan(new ColoredImageSpan(R.drawable.mini_topup, ColoredImageSpan.ALIGN_CENTER), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ssb.append(getString(R.string.StarsTopUp));
-        topupButton.setText(ssb, false);
-        topupButton.setOnClickListener(v -> {
-            new StarsOptionsSheet(context, resourceProvider).show();
-        });
-        twoButtonsLayout.addView(topupButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 1, 0, 0, 8, 0));
-
+        // stars can't be bought in dumgram, so no top up, buy or gift buttons: just the stats
         withdrawButton = new ButtonWithCounterView(getContext(), resourceProvider);
         withdrawButton.setRound();
-        ssb = new SpannableStringBuilder("x  ");
+        SpannableStringBuilder ssb = new SpannableStringBuilder("x  ");
         ssb.setSpan(new ColoredImageSpan(R.drawable.mini_stats, ColoredImageSpan.ALIGN_CENTER), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ssb.append(getString(R.string.StarsStats));
         withdrawButton.setText(ssb, false);
         withdrawButton.setOnClickListener(v -> {
             presentFragment(new BotStarsActivity(BotStarsActivity.TYPE_STARS, getUserConfig().getClientUserId()));
         });
-        twoButtonsLayout.addView(withdrawButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 1, 0, 0, 0, 0));
-
-        balanceLayout.addView(buttonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 20, 17, 20, 0));
-
-        giftButton = new ButtonWithCounterView(getContext(), false, resourceProvider);
-        giftButton.setRound();
-        SpannableStringBuilder sb2 = new SpannableStringBuilder();
-        sb2.append("G  ");
-        sb2.setSpan(new ColoredImageSpan(R.drawable.menu_stars_gift), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb2.append(LocaleController.getString(R.string.TelegramStarsGift));
-        giftButton.setText(sb2, false);
-        giftButton.setOnClickListener(v -> {
-            StarsController.getInstance(currentAccount).getGiftOptions();
-            UserSelectorBottomSheet.open(UserSelectorBottomSheet.TYPE_STARS, 0, BirthdayController.getInstance(currentAccount).getState());
-        });
-        balanceLayout.addView(giftButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 20, 8, 20, 0));
+        balanceLayout.addView(withdrawButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER, 20, 17, 20, 0));
 
         updateBalance();
 
@@ -498,8 +436,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         }
 
         BotStarsController.getInstance(currentAccount).preloadStarsStats(getUserConfig().getClientUserId());
-        final TLRPC.TL_payments_starsRevenueStats stats = BotStarsController.getInstance(currentAccount).getStarsRevenueStats(getUserConfig().getClientUserId());
-        updateButtonsLayouts(s.getBalance().amount > 0 && stats != null && stats.status != null && stats.status.overall_revenue.positive(), false);
 
         return fragmentView;
     }
@@ -512,42 +448,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         sb.append(formatStarsAmount(s.getBalance(), 0.66f, ' '));
         starBalanceTextView.setText(sb);
 
-        buyButton.setText(LocaleController.getString(s.getBalance().amount > 0 ? R.string.StarsBuyMore : R.string.StarsBuy), true);
-
-        final TLRPC.TL_payments_starsRevenueStats stats = BotStarsController.getInstance(currentAccount).getStarsRevenueStats(getUserConfig().getClientUserId());
-        updateButtonsLayouts(stats != null && stats.status != null && stats.status.overall_revenue.positive(), true);
-    }
-
-    private boolean twoButtons;
-    private void updateButtonsLayouts(boolean two, boolean animated) {
-        twoButtons = two;
-        if (animated) {
-            oneButtonsLayout.setVisibility(View.VISIBLE);
-            twoButtonsLayout.setVisibility(View.VISIBLE);
-            oneButtonsLayout.animate()
-                .alpha(two ? 0.0f : 1.0f)
-                .withEndAction(() -> {
-                    if (two) {
-                        oneButtonsLayout.setVisibility(View.GONE);
-                    }
-                })
-                .start();
-            twoButtonsLayout.animate()
-                .alpha(!two ? 0.0f : 1.0f)
-                .withEndAction(() -> {
-                    if (!two) {
-                        twoButtonsLayout.setVisibility(View.GONE);
-                    }
-                })
-                .start();
-        } else {
-            oneButtonsLayout.animate().cancel();
-            twoButtonsLayout.animate().cancel();
-            twoButtonsLayout.setAlpha(two ? 1.0f : 0.0f);
-            oneButtonsLayout.setAlpha(two ? 0.0f : 1.0f);
-            twoButtonsLayout.setVisibility(two ? View.VISIBLE : View.GONE);
-            oneButtonsLayout.setVisibility(two ? View.GONE : View.VISIBLE);
-        }
     }
 
     @Override
@@ -826,7 +726,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
     private boolean expanded = false;
     private final int BUTTON_EXPAND = -1;
-    private final int BUTTON_GIFT = -2;
     private final int BUTTON_SUBSCRIPTIONS_EXPAND = -3;
 
     public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
@@ -841,10 +740,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         items.add(UItem.asFullyCustom(getHeader(getContext())));
         items.add(UItem.asCustom(balanceLayout));
-
-        if (giftButton != null) {
-            giftButton.setVisibility(getMessagesController().starsGiftsEnabled ? View.VISIBLE : View.GONE);
-        }
 
         items.add(UItem.asShadow(null));
 
@@ -878,9 +773,6 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         if (item.id == BUTTON_EXPAND) {
             expanded = !expanded;
             adapter.update(true);
-        } else if (item.id == BUTTON_GIFT) {
-            StarsController.getInstance(currentAccount).getGiftOptions();
-            UserSelectorBottomSheet.open(UserSelectorBottomSheet.TYPE_STARS, 0, BirthdayController.getInstance(currentAccount).getState());
         } else if (item.id == BUTTON_SUBSCRIPTIONS_EXPAND) {
             StarsController.getInstance(currentAccount).loadSubscriptions();
             adapter.update(true);
