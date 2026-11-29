@@ -8,6 +8,7 @@ import org.telegram.utils.settings.DumSettings;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Map;
 
 // dumGram's app font: Onest (OFL, fonts/onest_OFL.txt), a geometric face close to Cal Sans that also has cyrillic.
@@ -95,23 +96,39 @@ public final class DumFonts {
         if (!enabled()) return;
         final Typeface regular = AndroidUtilities.getTypeface(REGULAR);
         if (regular == null) return;
-        for (Field field : Theme.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers())) continue;
-            final Class<?> type = field.getType();
+        for (Field field : themePaintFields()) {
             try {
-                if (Paint.class.isAssignableFrom(type)) {
-                    field.setAccessible(true);
-                    setIfBare((Paint) field.get(null), regular);
-                } else if (type.isArray() && Paint.class.isAssignableFrom(type.getComponentType())) {
-                    field.setAccessible(true);
-                    final Paint[] paints = (Paint[]) field.get(null);
-                    if (paints != null) {
-                        for (Paint paint : paints) setIfBare(paint, regular);
-                    }
+                final Object value = field.get(null);
+                if (value instanceof Paint) {
+                    setIfBare((Paint) value, regular);
+                } else if (value instanceof Paint[]) {
+                    for (Paint paint : (Paint[]) value) setIfBare(paint, regular);
                 }
             } catch (Throwable ignore) {
             }
         }
+    }
+
+    // Theme has thousands of static fields and this runs on every theme apply, so the paint ones are found once
+    private static Field[] themePaintFields;
+
+    private static synchronized Field[] themePaintFields() {
+        if (themePaintFields == null) {
+            final ArrayList<Field> list = new ArrayList<>();
+            for (Field field : Theme.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())) continue;
+                final Class<?> type = field.getType();
+                if (Paint.class.isAssignableFrom(type) || type.isArray() && Paint.class.isAssignableFrom(type.getComponentType())) {
+                    try {
+                        field.setAccessible(true);
+                        list.add(field);
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+            themePaintFields = list.toArray(new Field[0]);
+        }
+        return themePaintFields;
     }
 
     // only paints nobody gave a font to, bold/mono/italic ones keep theirs
