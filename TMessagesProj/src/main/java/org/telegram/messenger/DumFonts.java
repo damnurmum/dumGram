@@ -4,19 +4,18 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.utils.settings.DumSettings;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Map;
 
-// dumGram's app font: Onest (OFL, fonts/onest_OFL.txt), a geometric face close to Cal Sans that also has cyrillic.
-// bold text goes through AndroidUtilities.bold(), that one is easy. regular text is the system default typeface,
-// which telegram never sets explicitly (thousands of paints and views), so the default itself gets swapped.
-// android has no public api for that, hence reflection; every step is optional and a blocked one
-// just leaves that part on the system font. the native default (Typeface.setDefault) is off limits since
-// android 9, so bare paints are covered separately: fixThemePaints() and SimpleTextView/AnimatedTextView
+// dumGram's only font: Onest (OFL, fonts/onest_OFL.txt), a geometric face close to Cal Sans that also has cyrillic.
+// telegram's roboto files are gone, every request for them is answered here (see instead()).
+// regular text is the system default typeface, which telegram never sets explicitly (thousands of paints and views),
+// so the default itself gets swapped. android has no public api for that, hence reflection; every step is optional
+// and a blocked one just leaves that part on the system font. the native default (Typeface.setDefault) is off limits
+// since android 9, so bare paints are covered separately: fixThemePaints() and SimpleTextView/AnimatedTextView
 public final class DumFonts {
 
     private static final String REGULAR = "fonts/onest_regular.ttf";
@@ -25,22 +24,21 @@ public final class DumFonts {
     private DumFonts() {
     }
 
-    public static boolean enabled() {
-        return DumSettings.appFont.get();
-    }
-
     public static Typeface semibold() {
         return AndroidUtilities.getTypeface(SEMIBOLD);
     }
 
-    // plenty of places load telegram's roboto files by path instead of going through bold(), hand them onest too.
-    // mono, condensed, numbers and the article serif keep their own look
+    // telegram still asks for its roboto files by path all over the place, they map onto onest here.
+    // code gets the system monospace, numbers and the article serif keep their own fonts
     public static Typeface instead(String assetPath) {
-        if (assetPath == null || !assetPath.startsWith("fonts/r") || !enabled()) return null;
+        if (assetPath == null || !assetPath.startsWith("fonts/r")) return null;
         switch (assetPath) {
             case AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM:
             case AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD:
+            case "fonts/rcondensedbold.ttf":
                 return semibold();
+            case AndroidUtilities.TYPEFACE_ROBOTO_MONO:
+                return Typeface.MONOSPACE;
             case AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM_ITALIC:
                 return Typeface.create(semibold(), Typeface.ITALIC);
             case "fonts/ritalic.ttf":
@@ -51,7 +49,6 @@ public final class DumFonts {
     }
 
     public static void apply() {
-        if (!enabled()) return;
         final Typeface regular = AndroidUtilities.getTypeface(REGULAR);
         final Typeface semibold = semibold();
         if (regular == null || semibold == null) return;
@@ -93,7 +90,6 @@ public final class DumFonts {
     // the native default that android won't let us swap. give the bare ones our regular face instead.
     // called from Theme's apply*Theme, which runs after the paints are created and on every theme change
     public static void fixThemePaints() {
-        if (!enabled()) return;
         final Typeface regular = AndroidUtilities.getTypeface(REGULAR);
         if (regular == null) return;
         for (Field field : themePaintFields()) {

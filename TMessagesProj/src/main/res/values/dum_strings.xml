@@ -40,8 +40,6 @@
     <string name="DumCatChatsInfo">Time with seconds</string>
     <string name="DumCatInterface">Interface</string>
     <string name="DumCatInterfaceInfo">Font, bottom tabs</string>
-    <string name="DumAppFont">Onest font</string>
-    <string name="DumAppFontInfo">The app font, close to Cal Sans and with cyrillic. Applies after a restart.</string>
     <string name="DumCatNetwork">Network</string>
     <string name="DumCatNetworkInfo">Proxy, TG WS Proxy, links</string>
     <string name="DumProxies">Proxy and TG WS Proxy</string>

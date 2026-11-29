@@ -40,8 +40,6 @@
     <string name="DumCatChatsInfo">Время с секундами</string>
     <string name="DumCatInterface">Интерфейс</string>
     <string name="DumCatInterfaceInfo">Шрифт, нижние вкладки</string>
-    <string name="DumAppFont">Шрифт Onest</string>
-    <string name="DumAppFontInfo">Шрифт приложения в духе Cal Sans, с кириллицей. Меняется после перезапуска.</string>
     <string name="DumCatNetwork">Сеть</string>
     <string name="DumCatNetworkInfo">Прокси, TG WS Proxy, ссылки</string>
     <string name="DumProxies">Прокси и TG WS Proxy</string>

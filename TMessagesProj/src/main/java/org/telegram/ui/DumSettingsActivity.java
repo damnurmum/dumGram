@@ -42,7 +42,6 @@ public class DumSettingsActivity extends UniversalFragment {
     private static final int ID_TAB_PROFILE = 6;
     private static final int ID_PROXIES = 7;
     private static final int ID_BROWSER = 8;
-    private static final int ID_APP_FONT = 9;
 
     private static final int ID_CATEGORY = 100; // + category
     private static final int ID_DONATE = 200;
@@ -76,7 +75,6 @@ public class DumSettingsActivity extends UniversalFragment {
         new Option(ID_SHOW_PEER_ID, CAT_PROFILE, R.string.DumShowPeerId, R.string.DumShowPeerIdInfo, DumSettings.showPeerId, false),
         new Option(ID_HIDE_PHONE, CAT_PROFILE, R.string.DumHidePhone, R.string.DumHidePhoneInfo, DumSettings.hidePhone, false),
         new Option(ID_MESSAGE_SECONDS, CAT_CHATS, R.string.DumMessageSeconds, R.string.DumMessageSecondsInfo, DumSettings.messageSeconds, false),
-        new Option(ID_APP_FONT, CAT_INTERFACE, R.string.DumAppFont, R.string.DumAppFontInfo, DumSettings.appFont, false),
         new Option(ID_TAB_CONTACTS, CAT_INTERFACE, R.string.MainTabsContacts, 0, DumSettings.hideContactsTab, true),
         new Option(ID_TAB_SETTINGS, CAT_INTERFACE, R.string.DumTabSettingsOrCalls, 0, DumSettings.hideSettingsTab, true),
         new Option(ID_TAB_PROFILE, CAT_INTERFACE, R.string.MainTabsProfile, R.string.DumTabsInfo, DumSettings.hideProfileTab, true),
@@ -84,7 +82,7 @@ public class DumSettingsActivity extends UniversalFragment {
         new Option(ID_BROWSER, CAT_NETWORK, R.string.DumBrowser, R.string.DumBrowserInfo, null, false),
     };
 
-    // tabs and the font are read once at startup, so after touching them we offer a restart.
+    // tabs are read once at startup, so after touching them we offer a restart.
     // static: the flag has to survive going back to the main page and into the category again
     private static boolean restartNeeded;
 
