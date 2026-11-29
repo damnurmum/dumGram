@@ -9566,7 +9566,7 @@ public class Theme {
                     if (dumPattern) {
                         final int w = Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
                         final int h = Math.max(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
-                        patternBitmap = SvgHelper.getBitmap(R.raw.dum_pattern, w, h, Color.WHITE, 1f, SvgHelper.ScaleMode.ByWidth);
+                        patternBitmap = getDumPattern(w, h);
                     }
                     motionBackgroundDrawable.setPatternBitmap(dumPattern ? 15 : intensity, patternBitmap);
                     if (dumPattern) {
@@ -9717,6 +9717,17 @@ public class Theme {
             settings.wallpaper = new BitmapDrawable(bitmap);
         }
         return settings;
+    }
+
+    // rasterizing the cats takes about half a second and the wallpaper gets rebuilt on every theme apply,
+    // so the last bitmap is kept for the same screen size. nothing recycles pattern bitmaps, sharing is safe
+    private static Bitmap dumPatternBitmap;
+
+    private static synchronized Bitmap getDumPattern(int w, int h) {
+        if (dumPatternBitmap == null || dumPatternBitmap.getWidth() != w) {
+            dumPatternBitmap = SvgHelper.getBitmap(R.raw.dum_pattern, w, h, Color.WHITE, 1f, SvgHelper.ScaleMode.ByWidth);
+        }
+        return dumPatternBitmap;
     }
 
     public static Drawable createDefaultWallpaper() {
