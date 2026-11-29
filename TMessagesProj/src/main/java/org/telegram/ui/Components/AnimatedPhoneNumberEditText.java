@@ -7,6 +7,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -32,6 +33,9 @@ public class AnimatedPhoneNumberEditText extends HintEditText {
     private ArrayList<StaticLayout> letters = new ArrayList<>();
     private ArrayList<StaticLayout> oldLetters = new ArrayList<>();
     private TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    {
+        textPaint.setTypeface(Typeface.DEFAULT); // a bare paint draws with the native default, not the app font
+    }
     private ObjectAnimator animator;
     private float progress;
     private String oldText = "";

@@ -11,6 +11,7 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.Rect;
 import android.text.TextPaint;
 import android.util.TypedValue;
@@ -19,6 +20,9 @@ import org.telegram.ui.ActionBar.Theme;
 
 public class HintEditText extends EditTextBoldCursor {
     protected TextPaint hintPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    {
+        hintPaint.setTypeface(Typeface.DEFAULT); // a bare paint draws with the native default, not the app font
+    }
 
     private String hintText;
     private Rect rect = new Rect();

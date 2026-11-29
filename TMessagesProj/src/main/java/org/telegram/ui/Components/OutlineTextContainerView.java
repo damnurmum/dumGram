@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.RectF;
 import android.graphics.Region;
 import android.text.TextPaint;
@@ -69,6 +70,9 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
     private String mText = "";
     private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    {
+        textPaint.setTypeface(Typeface.DEFAULT); // a bare paint draws with the native default, not the app font
+    }
 
     private final SpringAnimation selectionSpring = new SpringAnimation(this, SELECTION_PROGRESS_PROPERTY);
     private float selectionProgress;
