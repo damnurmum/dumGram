@@ -219,7 +219,6 @@ add_library(${NATIVE_LIB} SHARED
         audio.c
         webm_encoder.c
         image.cpp
-        intro/IntroRenderer.c
         SqliteWrapper.cpp
         utilities.cpp
         gifvideo.cpp
@@ -281,7 +280,6 @@ target_include_directories(${NATIVE_LIB} PUBLIC
         third_party/dav1d/include
         emoji
         exoplayer/include
-        intro
         tlottie/include
         tgcalls/
         webrtc/

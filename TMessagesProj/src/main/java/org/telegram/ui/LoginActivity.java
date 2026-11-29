@@ -8652,13 +8652,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         return true;
     }
 
-    public LoginActivity setIntroView(View intro, TextView startButton) {
-        //introView = intro;
-        //startMessagingButton = startButton;
-        //isAnimatingIntro = true;
-        return this;
-    }
-
     @Override
     public AnimatorSet onCustomTransitionAnimation(boolean isOpen, Runnable callback) {
         if (isOpen && introView != null) {

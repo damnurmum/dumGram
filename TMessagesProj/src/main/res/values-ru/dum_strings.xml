@@ -73,4 +73,5 @@
 
     <string name="DumPurchasesUnavailable">Покупки недоступны в dumGram</string>
     <string name="DumPurchasesUnavailableText">dumGram это неофициальный форк, поэтому Premium и Stars здесь купить нельзя. Покупайте в официальном приложении Telegram, здесь они тоже появятся.</string>
+    <string name="DumIntroMessage">Клиент Telegram **без лишнего**.\nБыстрый, чистый и твой.</string>
 </resources>
