@@ -1206,10 +1206,6 @@ public class LinkManager {
                 UserSelectorBottomSheet.open(UserSelectorBottomSheet.TYPE_STARS, 0, BirthdayController.getInstance(currentAccount).getState());
                 return true;
             }
-            if ("earn".equalsIgnoreCase(second)) {
-                presentFragment(new ChannelAffiliateProgramsFragment(getUserConfig().getClientUserId()));
-                return true;
-            }
             presentFragment(new StarsIntroActivity());
             return true;
         }

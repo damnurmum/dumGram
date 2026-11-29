@@ -970,7 +970,6 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
     private final static int CHECK_SWITCHOFF = 1;
     private final static int BUTTON_LOAD_MORE_TRANSACTIONS = 2;
     private final static int STARS_BALANCE = 3;
-    private final static int BUTTON_AFFILIATE =4;
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         transactionsRow = RecyclerView.NO_POSITION;
@@ -1019,10 +1018,6 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 items.add(UItem.asShadow(-6, starsBalanceInfo));
             }
         }
-        if (ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(-dialogId)) && MessagesController.getInstance(currentAccount).starrefConnectAllowed) {
-            items.add(AffiliateProgramFragment.ColorfulTextCell.Factory.as(BUTTON_AFFILIATE, Theme.getColor(Theme.key_color_green, resourcesProvider), R.drawable.filled_earn_stars, applyNewSpan(getString(R.string.ChannelAffiliateProgramRowTitle)), getString(R.string.ChannelAffiliateProgramRowText)));
-            items.add(UItem.asShadow(-7, null));
-        }
         if (transactionsLayout.hasTransactions()) {
             transactionsRow = items.size();
             items.add(UItem.asCustomShadow(transactionsBoundary, LayoutHelper.WRAP_CONTENT));
@@ -1048,8 +1043,6 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
             AndroidUtilities.cancelRunOnUIThread(sendCpmUpdateRunnable);
             AndroidUtilities.runOnUIThread(sendCpmUpdateRunnable, 1000);
             listView.adapter.update(true);
-        } else if (item.id == BUTTON_AFFILIATE) {
-            fragment.presentFragment(new ChannelAffiliateProgramsFragment(dialogId));
         }
     }
 

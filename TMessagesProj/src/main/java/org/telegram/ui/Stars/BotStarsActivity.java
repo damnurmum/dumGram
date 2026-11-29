@@ -746,7 +746,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
     }
 
     private final int BALANCE = 1;
-    private final int BUTTON_AFFILIATE = 2;
 
     private CharSequence titleInfo;
     private CharSequence proceedsInfo;
@@ -794,10 +793,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asCustom(BALANCE, balanceLayout));
             items.add(UItem.asShadow(-3, withdrawInfo));
             if (!self) {
-                if (getMessagesController().starrefConnectAllowed) {
-                    items.add(AffiliateProgramFragment.ColorfulTextCell.Factory.as(BUTTON_AFFILIATE, Theme.getColor(Theme.key_color_green, resourceProvider), R.drawable.filled_earn_stars, applyNewSpan(getString(R.string.BotAffiliateProgramRowTitle)), getString(R.string.BotAffiliateProgramRowText)));
-                    items.add(UItem.asShadow(-4, null));
-                }
                 transactionsRow = items.size();
                 items.add(UItem.asCustomShadow(transactionsBoundary, LayoutHelper.WRAP_CONTENT));
             }
@@ -881,8 +876,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             StarsIntroActivity.showTransactionSheet(getContext(), true, bot_id, currentAccount, t, getResourceProvider());
         } else if (item.object instanceof TL_stats.BroadcastRevenueTransaction) {
             ChannelMonetizationLayout.showTransactionSheet(getContext(), currentAccount, (TL_stats.BroadcastRevenueTransaction) item.object, bot_id, resourceProvider);
-        } else if (item.id == BUTTON_AFFILIATE) {
-            presentFragment(new ChannelAffiliateProgramsFragment(bot_id));
         }
     }
 
