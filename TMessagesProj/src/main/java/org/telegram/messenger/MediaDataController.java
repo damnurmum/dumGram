@@ -91,7 +91,6 @@ import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.ui.Stories.StoriesStorage;
-import org.telegram.ui.Wallet.WalletEngine2;
 import org.telegram.utils.code.highlight.CodeHighlighting;
 
 import java.io.File;
@@ -7655,7 +7654,6 @@ public class MediaDataController extends BaseController {
 
         CharSequence cs = message[0];
         if (entities == null) entities = new ArrayList<>();
-        addTonAddressEntities(cs, entities);
         if (parseMarkdown) {
             cs = parsePattern(cs, BOLD_PATTERN, entities, obj -> new TLRPC.TL_messageEntityBold());
             cs = parsePattern(cs, ITALIC_PATTERN, entities, obj -> new TLRPC.TL_messageEntityItalic());
@@ -7823,37 +7821,6 @@ public class MediaDataController extends BaseController {
             entity instanceof TLRPC.TL_messageEntityUrl ||
             entity instanceof TLRPC.TL_messageEntityTonAddress
         );
-    }
-
-    private static final Pattern TON_ADDRESS_PATTERN = Pattern.compile("(?<![A-Za-z0-9_+/=:-])(?:-?[0-9]{1,10}:[0-9a-fA-F]{64}|[A-Za-z0-9_+/-]{48})(?![A-Za-z0-9_+/=:-])");
-
-    private static void addTonAddressEntities(CharSequence cs, ArrayList<TLRPC.MessageEntity> entities) {
-        if (cs == null || cs.length() < 48) return;
-        final Matcher m = TON_ADDRESS_PATTERN.matcher(cs);
-        while (m.find()) {
-            final int start = m.start(), end = m.end();
-            boolean intersects = false;
-            for (int i = 0; i < entities.size(); ++i) {
-                final TLRPC.MessageEntity e = entities.get(i);
-                if (AndroidUtilities.intersect1d(start, end, e.offset, e.offset + e.length) && (isMarkdownProtectedEntity(e) || e instanceof TLRPC.TL_messageEntityTextUrl)) {
-                    intersects = true;
-                    break;
-                }
-            }
-            if (intersects) continue;
-            boolean valid;
-            try {
-                valid = WalletEngine2.isValidAddress(m.group());
-            } catch (Throwable t) {
-                FileLog.e(t);
-                valid = false;
-            }
-            if (!valid) continue;
-            final TLRPC.TL_messageEntityTonAddress entity = new TLRPC.TL_messageEntityTonAddress();
-            entity.offset = start;
-            entity.length = end - start;
-            entities.add(entity);
-        }
     }
 
     private static void removeOffset4After(int start, int end, ArrayList<TLRPC.MessageEntity> entities) {

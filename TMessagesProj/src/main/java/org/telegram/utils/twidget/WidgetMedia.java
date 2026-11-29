@@ -27,7 +27,6 @@ import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.LaunchActivity;
-import org.telegram.ui.Wallet.GramWalletWidget;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -800,7 +799,7 @@ public final class WidgetMedia {
             context.put("canQuery", entry.canQuery);
             context.put("backgroundQuery", entry.backgroundQuery);
             context.put("preview", entry.preview);
-            context.put("wallet", walletAvailable(entry));
+            context.put("wallet", false); // dumgram has no in-app wallet
             if (entry.chatType != null) context.put("chatType", entry.chatType);
             TLRPC.User me = entry.canQuery ? UserConfig.getInstance(entry.account).getCurrentUser() : null;
             if (me != null) {
@@ -885,7 +884,7 @@ public final class WidgetMedia {
      * `with_wallet` when it asks for the user's wallet card (docs/sdk-v1.md §5.13).
      */
     private static void request(Entry entry, WidgetSandboxMessage message, long id, String data, boolean wallet) {
-        if (entry == null || !entry.canQuery || wallet && !walletAvailable(entry)) {
+        if (entry == null || !entry.canQuery || wallet) {
             message.answerRequest(id, WidgetSandboxSession.REQUEST_FAILED, null);
             return;
         }
@@ -955,51 +954,6 @@ public final class WidgetMedia {
                 return;
             }
             done.run(res, err);
-        });
-    }
-
-    /** Gram Wallet for this user where the widget may ask its bot (docs/sdk-v1.md §5.13): `context.wallet`. */
-    private static boolean walletAvailable(Entry entry) {
-        return entry.canQuery && !entry.preview && MessagesController.getInstance(entry.account).config.walletAvailable.get();
-    }
-
-    /**
-     * UI: a wallet call (checked by the framework: its form, a tap or the grant, one call in flight): the wallet's own
-     * window with the bot of the message; the outcome goes to the bot as the widget's query with the call's `data`, and
-     * the widget gets the bot's answer (docs/sdk-v1.md §5.13).
-     */
-    private static void wallet(Entry entry, WidgetSandboxMessage message, long id, JSONObject call) {
-        TLRPC.User bot = entry == null || entry.botId == 0 ? null : MessagesController.getInstance(entry.account).getUser(entry.botId);
-        BaseFragment fragment = LaunchActivity.getSafeLastFragment();
-        if (entry == null || !walletAvailable(entry) || bot == null || !bot.bot) {
-            message.answerRequest(id, WidgetSandboxSession.REQUEST_BAD_REQUEST, null);
-            return;
-        }
-        if (fragment == null || fragment.getContext() == null) {
-            message.answerRequest(id, WidgetSandboxSession.REQUEST_FAILED, null);
-            return;
-        }
-        byte[] data = call.optString("data").getBytes(StandardCharsets.UTF_8);
-        GramWalletWidget.open(fragment.getContext(), entry.account, bot, call, fragment.getResourceProvider(), new GramWalletWidget.Delegate() {
-            @Override
-            public void sendOutcome(TLRPC.WidgetQueryType queryType) {
-                query(entry, message, id, queryType, data);
-            }
-
-            @Override
-            public void rejected() {
-                message.answerRequest(id, WidgetSandboxSession.REQUEST_REJECTED, null);
-            }
-
-            @Override
-            public void badRequest() {
-                message.answerRequest(id, WidgetSandboxSession.REQUEST_BAD_REQUEST, null);
-            }
-
-            @Override
-            public void failed() {
-                message.answerRequest(id, WidgetSandboxSession.REQUEST_FAILED, null);
-            }
         });
     }
 
@@ -1181,7 +1135,7 @@ public final class WidgetMedia {
 
         @Override
         public void onWallet(WidgetSandboxMessage message, long id, JSONObject call) {
-            wallet(entryOf(message), message, id, call);
+            message.answerRequest(id, WidgetSandboxSession.REQUEST_BAD_REQUEST, null);
         }
 
         @Override

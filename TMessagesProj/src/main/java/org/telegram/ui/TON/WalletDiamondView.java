@@ -1,4 +1,4 @@
-package org.telegram.ui.Wallet;
+package org.telegram.ui.TON;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;

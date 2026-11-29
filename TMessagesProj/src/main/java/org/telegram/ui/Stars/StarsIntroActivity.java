@@ -5838,6 +5838,16 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
     }
 
     public static DecimalFormat floatFormat2;
+    // "5 Grams" for ton transfer texts in chats and notifications, the in-app wallet that used to make these is gone
+    public static String formatGramsWithUnit(long nanograms) {
+        final String number = formatTON(nanograms);
+        String template = LocaleController.getString(R.string.Grams_other);
+        if (nanograms % 1_000_000_000 == 0 && Math.abs(nanograms / 1_000_000_000L) <= Integer.MAX_VALUE) {
+            template = LocaleController.getPluralString("Grams", (int) Math.abs(nanograms / 1_000_000_000L));
+        }
+        return template.replace("%1$s", number);
+    }
+
     public static String formatTON(long ton) {
         if (floatFormat2 == null)
             floatFormat2 = new DecimalFormat("0.####", new DecimalFormatSymbols(Locale.US));

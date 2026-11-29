@@ -73,7 +73,6 @@ import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.bots.ChannelAffiliateProgramsFragment;
-import org.telegram.ui.Wallet.WalletDiamondView;
 
 import java.util.ArrayList;
 

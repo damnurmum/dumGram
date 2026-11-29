@@ -43,7 +43,6 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_wallet;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
@@ -61,7 +60,6 @@ import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.TextHelper;
 import org.telegram.ui.Components.Text;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
-import org.telegram.ui.Wallet.GramWalletTonConnect;
 import org.telegram.ui.bots.BotWebViewSheet;
 import org.telegram.ui.web.BotWebViewContainer;
 
@@ -331,8 +329,6 @@ public class OAuthSheet {
             }
         });
         final boolean[] dismissed = {false};
-        final BottomSheet[] walletSheet = {null};
-        final TL_wallet.inputTonConnectOauthSession[] walletGrant = {null};
         sheet.setBackgroundColorKey(Theme.key_windowBackgroundGray);
 
         final String[] selectedMatchCode = new String[] { matchCode };
@@ -411,7 +407,6 @@ public class OAuthSheet {
         final Runnable accept = () -> {
             if (login.isLoading()) return;
             if (cancel.isLoading()) return;
-            if (r.request_wallet && walletGrant[0] == null) return;
 
             login.setLoading(true);
 
@@ -432,8 +427,6 @@ public class OAuthSheet {
 
             req.write_allowed = allowMessages != null && allowMessages.isChecked();
             req.share_phone_number = allowPhoneNumber[0];
-            req.tonconnect_session = walletGrant[0];
-            walletGrant[0] = null;
 
             final Runnable submit = () -> {
                 if (dismissed[0]) {
@@ -497,14 +490,6 @@ public class OAuthSheet {
         });
         sheet.setOnDismissListener(d -> {
             dismissed[0] = true;
-            if (walletGrant[0] != null) {
-                java.util.Arrays.fill(walletGrant[0].challenge_answer, (byte) 0);
-                walletGrant[0] = null;
-            }
-            if (walletSheet[0] != null) {
-                walletSheet[0].dismiss();
-                walletSheet[0] = null;
-            }
             showing = null;
             if (showingMatchCodes[0] != null) {
                 showingMatchCodes[0].dismiss();
@@ -517,34 +502,10 @@ public class OAuthSheet {
             showing = null;
         }
 
+        // a site asking for a ton wallet gets the plain login, dumgram has no in-app wallet to connect
         final Runnable showConfirmation = () -> {
-            if (!r.request_wallet) {
-                showing = sheet;
-                sheet.show();
-                return;
-            }
-            walletSheet[0] = GramWalletTonConnect.showOauthConnectSheet(context, selectedAccount[0], r, resourcesProvider,
-                    session -> {
-                        walletSheet[0] = null;
-                        showing = null;
-                        if (dismissed[0]) {
-                            java.util.Arrays.fill(session.challenge_answer, (byte) 0);
-                            return;
-                        }
-                        walletGrant[0] = session;
-                        if (r.request_write_access || r.request_phone_number) {
-                            // Keep explicit consent for any additional OAuth permissions.
-                            showing = sheet;
-                            sheet.show();
-                        } else {
-                            beforeAccept.run();
-                        }
-                    }, () -> {
-                        walletSheet[0] = null;
-                        showing = null;
-                        dismissed[0] = true;
-                    });
-            showing = walletSheet[0];
+            showing = sheet;
+            sheet.show();
         };
 
         if (!r.match_codes_first || r.match_codes.isEmpty() || !TextUtils.isEmpty(selectedMatchCode[0])) {

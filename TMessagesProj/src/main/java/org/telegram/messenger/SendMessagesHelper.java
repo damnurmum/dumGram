@@ -1866,45 +1866,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
-    /** Creates the chat placeholder; the wallet RPC remains owned by GramWallet. */
-    public MessageObject createSendingGramTransfer(TLRPC.User user, String address, long amount,
-                                                   String comment, boolean commentEncrypted, boolean commentEncryptedPreparing, long randomId) {
-        TLRPC.TL_messageService message = new TLRPC.TL_messageService();
-        message.local_id = message.id = getUserConfig().getNewMessageId();
-        message.random_id = randomId;
-        message.dialog_id = user.id;
-        message.out = true;
-        message.unread = true;
-        message.from_id = new TLRPC.TL_peerUser();
-        message.from_id.user_id = getUserConfig().getClientUserId();
-        message.flags |= 256;
-        message.peer_id = new TLRPC.TL_peerUser();
-        message.peer_id.user_id = user.id;
-        message.date = getConnectionsManager().getCurrentTime();
-        message.send_state = MessageObject.MESSAGE_SEND_STATE_SENDING;
-        TLRPC.TL_messageActionGramTransfer action = new TLRPC.TL_messageActionGramTransfer();
-        action.amount = amount;
-        action.peer_address = address;
-        action.transaction_id = "";
-        action.comment = comment;
-        action.comment_encrypted = commentEncrypted;
-        action.comment_encrypted_preparing = commentEncryptedPreparing;
-        message.action = action;
-        getUserConfig().saveConfig(false);
-
-        MessageObject object = new MessageObject(currentAccount, message, false, true);
-        object.wasJustSent = true;
-        ArrayList<TLRPC.Message> messages = new ArrayList<>();
-        messages.add(message);
-        getMessagesStorage().putMessages(messages, false, true, false, 0, 0, 0);
-        ArrayList<MessageObject> objects = new ArrayList<>();
-        objects.add(object);
-        getMessagesController().updateInterfaceWithMessages(user.id, objects, 0);
-        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
-        putToSendingMessages(message, false);
-        return object;
-    }
-
     public void updateSendingGramTransferComment(MessageObject object, String comment, boolean encrypted) {
         if (object == null || !(object.messageOwner.action instanceof TLRPC.TL_messageActionGramTransfer)) return;
         final TLRPC.TL_messageActionGramTransfer action = (TLRPC.TL_messageActionGramTransfer) object.messageOwner.action;

@@ -75,6 +75,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.BubbleActivity;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.Forum.ForumUtilities;
@@ -82,7 +83,6 @@ import org.telegram.ui.Components.spoilers.SpoilerEffect;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PopupNotificationActivity;
 import org.telegram.ui.Stories.recorder.StoryEntry;
-import org.telegram.ui.Wallet.GramWallet;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -427,7 +427,7 @@ public class NotificationsController extends BaseController implements Notificat
         int stringId = unknown
                 ? (comment ? R.string.NotificationGramTransferUnknownComment : R.string.NotificationGramTransferUnknown)
                 : (comment ? R.string.NotificationGramTransferComment : R.string.NotificationGramTransfer);
-        return LocaleController.formatString(stringId, name, GramWallet.formatGramsWithUnit(action.amount), action.comment);
+        return LocaleController.formatString(stringId, name, StarsIntroActivity.formatGramsWithUnit(action.amount), action.comment);
     }
 
     public void cleanup() {
