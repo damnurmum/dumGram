@@ -4058,8 +4058,8 @@ public class Theme {
         themeInfo = new ThemeInfo();
         themeInfo.name = "dumGram Dark";
         themeInfo.assetName = "dum_dark.attheme";
-        themeInfo.previewBackgroundColor = 0xff161514;
-        themeInfo.previewInColor = 0xff222120;
+        themeInfo.previewBackgroundColor = 0xff151515;
+        themeInfo.previewInColor = 0xff212121;
         themeInfo.previewOutColor = 0xffe83030;
         themeInfo.sortIndex = 0;
         themes.add(themeInfo);
