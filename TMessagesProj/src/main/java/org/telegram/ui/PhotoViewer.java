@@ -184,7 +184,6 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.messenger.SecureDocument;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.TranslateController;
@@ -1982,7 +1981,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             backgroundDrawable.setAlpha(255);
             containerView.setAlpha(1.0f);
 
-            onPhotoShow(null, null, null, null, messages, null, null, index, provider.getPlaceForPhoto(messages.get(index), null, index, true, false));
+            onPhotoShow(null, null, null, null, messages, null, index, provider.getPlaceForPhoto(messages.get(index), null, index, true, false));
         }
     }
 
@@ -2024,7 +2023,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private TLRPC.BotInlineResult currentBotInlineResult;
     private ImageLocation currentFileLocation;
     private ImageLocation currentFileLocationVideo;
-    private SecureDocument currentSecureDocument;
     private String[] currentFileNames = new String[3];
     private PlaceProviderObject currentPlaceObject;
     private String currentPathObject;
@@ -2137,7 +2135,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private final ArrayList<ImageLocation> imagesArrLocationsVideo = new ArrayList<>();
     private final ArrayList<Long> imagesArrLocationsSizes = new ArrayList<>();
     private final ArrayList<TLRPC.Message> imagesArrMessages = new ArrayList<>();
-    private final ArrayList<SecureDocument> secureDocuments = new ArrayList<>();
     private final ArrayList<TLRPC.Photo> avatarsArr = new ArrayList<>();
     private final ArrayList<Object> imagesArrLocals = new ArrayList<>();
     private ImageLocation currentAvatarLocation = null;
@@ -5491,22 +5488,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.reloadDialogPhotos);
                                 }
                             }
-                        } else if (!secureDocuments.isEmpty()) {
-                            if (placeProvider == null) {
-                                return;
-                            }
-                            secureDocuments.remove(currentIndex);
-                            placeProvider.deleteImageAtIndex(currentIndex);
-                            if (secureDocuments.isEmpty()) {
-                                closePhoto(false, false);
-                            } else {
-                                int index = currentIndex;
-                                if (index >= secureDocuments.size()) {
-                                    index = secureDocuments.size() - 1;
-                                }
-                                currentIndex = -1;
-                                setImageIndex(index);
-                            }
                         }
                     });
                     builder.setNegativeButton(getString("Cancel", R.string.Cancel), null);
@@ -5766,7 +5747,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             @Override
             public boolean canOpenMenu() {
-                if (currentMessageObject != null || currentSecureDocument != null) {
+                if (currentMessageObject != null) {
                     return true;
                 } else if (currentFileLocationVideo != null) {
                     File f = FileLoader.getInstance(currentAccount).getPathToAttach(getFileLocation(currentFileLocationVideo), getFileLocationExt(currentFileLocationVideo), avatarsDialogId != 0 || isEvent);
@@ -10525,7 +10506,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     if (firstState && videoPlayer != null && videoPlayer.getDuration() != C.TIME_UNSET) {
                         firstState = false;
-                        if (imagesArr.isEmpty() && secureDocuments.isEmpty() && imagesArrLocations.isEmpty() && !imagesArrLocals.isEmpty() && switchingToIndex >= 0 && switchingToIndex < imagesArrLocals.size()) {
+                        if (imagesArr.isEmpty() && imagesArrLocations.isEmpty() && !imagesArrLocals.isEmpty() && switchingToIndex >= 0 && switchingToIndex < imagesArrLocals.size()) {
                             Object object = imagesArrLocals.get(switchingToIndex);
                             if (object instanceof MediaController.PhotoEntry) {
                                 MediaController.PhotoEntry photoEntry = ((MediaController.PhotoEntry) object);
@@ -13561,13 +13542,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (index < 0) {
             return null;
         }
-        if (!secureDocuments.isEmpty()) {
-            if (index >= secureDocuments.size()) {
-                return null;
-            }
-            SecureDocument location = secureDocuments.get(index);
-            return location.secureFile.dc_id + "_" + location.secureFile.id + ".jpg";
-        } else if (!imagesArrLocations.isEmpty() || !imagesArr.isEmpty()) {
+        if (!imagesArrLocations.isEmpty() || !imagesArr.isEmpty()) {
             if (!imagesArrLocations.isEmpty()) {
                 if (index >= imagesArrLocations.size()) {
                     return null;
@@ -13617,15 +13592,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (index < 0) {
             return null;
         }
-        if (!secureDocuments.isEmpty()) {
-            if (index >= secureDocuments.size()) {
-                return null;
-            }
-            if (size != null) {
-                size[0] = secureDocuments.get(index).secureFile.size;
-            }
-            return ImageLocation.getForSecureDocument(secureDocuments.get(index));
-        } else if (!imagesArrLocations.isEmpty()) {
+        if (!imagesArrLocations.isEmpty()) {
             if (index >= imagesArrLocations.size()) {
                 return null;
             }
@@ -13718,15 +13685,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (index < 0) {
             return null;
         }
-        if (!secureDocuments.isEmpty()) {
-            if (index >= secureDocuments.size()) {
-                return null;
-            }
-            if (size != null) {
-                size[0] = secureDocuments.get(index).secureFile.size;
-            }
-            return secureDocuments.get(index);
-        } else if (!imagesArrLocations.isEmpty()) {
+        if (!imagesArrLocations.isEmpty()) {
             if (index >= imagesArrLocations.size()) {
                 return null;
             }
@@ -13886,14 +13845,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
     }
 
-    private void onPhotoShow(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, ImageLocation imageLocation, ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<SecureDocument> documents, final List<Object> photos, int index, final PlaceProviderObject object) {
+    private void onPhotoShow(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, ImageLocation imageLocation, ImageLocation videoLocation, final ArrayList<MessageObject> messages, final List<Object> photos, int index, final PlaceProviderObject object) {
         classGuid = ConnectionsManager.generateClassGuid();
         customTitle = null;
         disableSelection = false;
         currentMessageObject = null;
         currentFileLocation = null;
         currentFileLocationVideo = null;
-        currentSecureDocument = null;
         currentPathObject = null;
         currentPathVideoOffset = 0;
         currentPageBlock = null;
@@ -13932,7 +13890,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         imagesArrLocationsVideo.clear();
         imagesArrMessages.clear();
         avatarsArr.clear();
-        secureDocuments.clear();
         imagesArrLocals.clear();
         if (ads != null) {
             ads.stop();
@@ -14178,9 +14135,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 setImageIndex(0);
             }
-        } else if (documents != null) {
-            secureDocuments.addAll(documents);
-            setImageIndex(index);
         } else if (fileLocation != null) {
             avatarsDialogId = object != null ? object.dialogId : 0;
             canEditAvatar = object != null && object.canEdit;
@@ -14796,20 +14750,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 menuItem.showSubItem(gallery_menu_share);
             }
             groupedPhotosListView.fillList();
-        } else if (!secureDocuments.isEmpty()) {
-            allowShare = false;
-            menuItem.showSubItem(gallery_menu_delete);
-            galleryButton.setVisibility(View.GONE);
-            galleryGap.setVisibility(View.GONE);
-            menuItem.hideSubItem(gallery_menu_translate);
-            menuItem.hideSubItem(gallery_menu_hide_translation);
-            if (countView != null) {
-                countView.updateShow(secureDocuments.size() > 1, true);
-                countView.set(switchingToIndex + 1, secureDocuments.size());
-            }
-            title = null;
-            actionBarContainer.setTitle("");
-            actionBarContainer.setSubtitle("", animated);
         } else if (!imagesArrLocations.isEmpty()) {
             if (index < 0 || index >= imagesArrLocations.size()) {
                 return;
@@ -15732,13 +15672,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 menuItem.checkHideMenuItem();
             }
             updateQualityItems();
-        } else if (!secureDocuments.isEmpty()) {
-            if (index < 0 || index >= secureDocuments.size()) {
-                closePhoto(false, false);
-                return;
-            }
-            currentSecureDocument = secureDocuments.get(index);
-            menuItem.setSubItemShown(gallery_menu_create_sticker, false);
         } else if (!imagesArrLocations.isEmpty()) {
             if (index < 0 || index >= imagesArrLocations.size()) {
                 closePhoto(false, false);
@@ -16461,14 +16394,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     f1 = FileLoader.getInstance(currentAccount).getPathToAttach(location.location, getFileLocationExt(location), false);
                     f2 = FileLoader.getInstance(currentAccount).getPathToAttach(location.location, getFileLocationExt(location), true);
                 }
-            } else if (currentSecureDocument != null) {
-                if (index < 0 || index >= secureDocuments.size()) {
-                    photoProgressViews[a].setBackgroundState(PROGRESS_NONE, animated, true);
-                    return;
-                }
-                SecureDocument location = secureDocuments.get(index);
-                f1 = FileLoader.getInstance(currentAccount).getPathToAttach(location, true);
-                f2 = FileLoader.getInstance(currentAccount).getPathToAttach(location, false);
             } else if (currentPathObject != null) {
                 f1 = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_DOCUMENT), currentFileNames[a]);
                 f2 = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), currentFileNames[a]);
@@ -16614,22 +16539,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private void setIndexToImage(ImageReceiver imageReceiver, int index, CropTransform cropTransform) {
         imageReceiver.setOrientation(0, false);
-        if (!secureDocuments.isEmpty()) {
-            if (index >= 0 && index < secureDocuments.size()) {
-                Object object = secureDocuments.get(index);
-                int size = (int) (AndroidUtilities.getPhotoSize() / AndroidUtilities.density);
-                ImageReceiver.BitmapHolder placeHolder = null;
-                if (currentThumb != null && imageReceiver == centerImage) {
-                    placeHolder = currentThumb;
-                }
-                if (placeHolder == null) {
-                    placeHolder = placeProvider.getThumbForPhoto(null, null, index);
-                }
-                SecureDocument document = secureDocuments.get(index);
-                long imageSize = document.secureFile.size;
-                imageReceiver.setImage(ImageLocation.getForSecureDocument(document), "d", null, null, placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null, imageSize, null, null, 0);
-            }
-        } else if (!imagesArrLocals.isEmpty()) {
+        if (!imagesArrLocals.isEmpty()) {
             if (index >= 0 && index < imagesArrLocals.size()) {
                 Object object = imagesArrLocals.get(index);
                 int size = (int) (AndroidUtilities.getPhotoSize() / AndroidUtilities.density);
@@ -17039,43 +16949,39 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public boolean openPhoto(final MessageObject messageObject, ChatActivity chatActivity, long dialogId, long mergeDialogId, long topicId, final PhotoViewerProvider provider) {
-        return openPhoto(messageObject, null, null, null, null, null, null, 0, provider, chatActivity, dialogId, mergeDialogId, topicId, true, null, null);
+        return openPhoto(messageObject, null, null, null, null, null, 0, provider, chatActivity, dialogId, mergeDialogId, topicId, true, null, null);
     }
 
     public boolean openPhoto(final MessageObject messageObject, int embedSeekTime, ChatActivity chatActivity, long dialogId, long mergeDialogId, long topicId, final PhotoViewerProvider provider) {
-        return openPhoto(messageObject, null, null, null, null, null, null, 0, provider, chatActivity, dialogId, mergeDialogId, topicId, true, null, embedSeekTime);
+        return openPhoto(messageObject, null, null, null, null, null, 0, provider, chatActivity, dialogId, mergeDialogId, topicId, true, null, embedSeekTime);
     }
 
     public boolean openPhoto(final MessageObject messageObject, long dialogId, long mergeDialogId, long topicId, final PhotoViewerProvider provider, boolean fullScreenVideo) {
-        return openPhoto(messageObject, null, null, null, null, null, null, 0, provider, null, dialogId, mergeDialogId, topicId, fullScreenVideo, null, null);
+        return openPhoto(messageObject, null, null, null, null, null, 0, provider, null, dialogId, mergeDialogId, topicId, fullScreenVideo, null, null);
     }
 
     public boolean openPhoto(final TLRPC.FileLocation fileLocation, final PhotoViewerProvider provider) {
-        return openPhoto(null, fileLocation, null, null, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
+        return openPhoto(null, fileLocation, null, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
     }
 
     public boolean openPhotoWithVideo(final TLRPC.FileLocation fileLocation, ImageLocation videoLocation, final PhotoViewerProvider provider) {
-        return openPhoto(null, fileLocation, null, videoLocation, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
+        return openPhoto(null, fileLocation, null, videoLocation, null, null, 0, provider, null, 0, 0, 0, true, null, null);
     }
 
     public boolean openPhotoWithVideo(final TLRPC.FileLocation fileLocation, ImageLocation imageLocation, ImageLocation videoLocation, final PhotoViewerProvider provider) {
-        return openPhoto(null, fileLocation, imageLocation, videoLocation, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
+        return openPhoto(null, fileLocation, imageLocation, videoLocation, null, null, 0, provider, null, 0, 0, 0, true, null, null);
     }
 
     public boolean openPhoto(final TLRPC.FileLocation fileLocation, final ImageLocation imageLocation, final PhotoViewerProvider provider) {
-        return openPhoto(null, fileLocation, imageLocation, null, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
+        return openPhoto(null, fileLocation, imageLocation, null, null, null, 0, provider, null, 0, 0, 0, true, null, null);
     }
 
     public boolean openPhoto(final ArrayList<MessageObject> messages, final int index, long dialogId, long mergeDialogId, long topicId, final PhotoViewerProvider provider) {
-        return openPhoto(messages.get(index), null, null, null, messages, null, null, index, provider, null, dialogId, mergeDialogId, topicId, true, null, null);
-    }
-
-    public boolean openPhoto(final ArrayList<SecureDocument> documents, final int index, final PhotoViewerProvider provider) {
-        return openPhoto(null, null, null, null, null, documents, null, index, provider, null, 0, 0, 0, true, null, null);
+        return openPhoto(messages.get(index), null, null, null, messages, null, index, provider, null, dialogId, mergeDialogId, topicId, true, null, null);
     }
 
     public boolean openPhoto(int index, PageBlocksAdapter pageBlocksAdapter, PhotoViewerProvider provider) {
-        return openPhoto(null, null, null, null, null, null, null, index, provider, null, 0, 0, 0, true, pageBlocksAdapter, null);
+        return openPhoto(null, null, null, null, null, null, index, provider, null, 0, 0, 0, true, pageBlocksAdapter, null);
     }
 
     private static String attrsToString(TLRPC.Document document) {
@@ -17156,7 +17062,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             backgroundDrawable.setAlpha(255);
             containerView.setAlpha(1.0f);
-            onPhotoShow(null, fileLocation, imageLocation, null, null, null, photos, index, null);
+            onPhotoShow(null, fileLocation, imageLocation, null, null, photos, index, null);
             initCropView();
             setCropBitmap();
             return true;
@@ -17187,7 +17093,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             backgroundDrawable.setAlpha(255);
             containerView.setAlpha(1.0f);
 
-            onPhotoShow(null, fileLocation, imageLocation, null, null, null, photos, index, null);
+            onPhotoShow(null, fileLocation, imageLocation, null, null, photos, index, null);
             return true;
         }
         sendPhotoType = type;
@@ -17210,7 +17116,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             actionBarContainer.subtitleTextView.setVisibility(sendPhotoTypeIsPollMedia ? View.GONE : View.VISIBLE);
         }
 
-        return openPhoto(null, fileLocation, imageLocation, null, null, null, photos, index, provider, chatActivity, 0, 0, 0, true, null, null);
+        return openPhoto(null, fileLocation, imageLocation, null, null, photos, index, provider, chatActivity, 0, 0, 0, true, null, null);
     }
 
     private int aboutToSwitchTo;
@@ -17361,7 +17267,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 backgroundDrawable.setAlpha(255);
                 containerView.setAlpha(1.0f);
 
-                onPhotoShow(null, null, null, null, null, null, Collections.singletonList(photoEntry), 0, null);
+                onPhotoShow(null, null, null, null, null, Collections.singletonList(photoEntry), 0, null);
 
                 pickerView.setTranslationY(dp(isCurrentVideo ? 154 : 96));
                 pickerViewSendButton.setTranslationY(dp(isCurrentVideo ? 154 : 96));
@@ -17430,8 +17336,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private NotificationCenter.ObserversGroup observersGroup;
 
-    public boolean openPhoto(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, final ImageLocation imageLocation, final ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<SecureDocument> documents, final ArrayList<Object> photos, final int index, final PhotoViewerProvider provider, ChatActivity chatActivity, long dialogId, long mDialogId, long topicId, boolean fullScreenVideo, PageBlocksAdapter pageBlocksAdapter, Integer embedSeekTime) {
-        if (parentActivity == null || isVisible || provider == null && checkAnimation() || messageObject == null && fileLocation == null && messages == null && photos == null && documents == null && imageLocation == null && pageBlocksAdapter == null) {
+    public boolean openPhoto(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, final ImageLocation imageLocation, final ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<Object> photos, final int index, final PhotoViewerProvider provider, ChatActivity chatActivity, long dialogId, long mDialogId, long topicId, boolean fullScreenVideo, PageBlocksAdapter pageBlocksAdapter, Integer embedSeekTime) {
+        if (parentActivity == null || isVisible || provider == null && checkAnimation() || messageObject == null && fileLocation == null && messages == null && photos == null && imageLocation == null && pageBlocksAdapter == null) {
             return false;
         }
 
@@ -17604,7 +17510,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
 
-            onPhotoShow(messageObject, fileLocation, imageLocation, videoLocation, messages, documents, photos, index, object);
+            onPhotoShow(messageObject, fileLocation, imageLocation, videoLocation, messages, photos, index, object);
             if (sendPhotoType == SELECT_TYPE_AVATAR) {
                 photoCropView.setVisibility(View.VISIBLE);
                 photoCropView.setAlpha(0.0f);
@@ -17888,7 +17794,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             //backgroundDrawable.setAlpha(255);
             containerView.setAlpha(1.0f);
-            onPhotoShow(messageObject, fileLocation, imageLocation, videoLocation, messages, documents, photos, index, object);
+            onPhotoShow(messageObject, fileLocation, imageLocation, videoLocation, messages, photos, index, object);
             initCropView();
             setCropBitmap();
             if (parentChatActivity != null) {
@@ -18679,7 +18585,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         currentBotInlineResult = null;
         currentFileLocation = null;
         currentFileLocationVideo = null;
-        currentSecureDocument = null;
         currentPageBlock = null;
         currentPathObject = null;
         dialogPhotos = null;

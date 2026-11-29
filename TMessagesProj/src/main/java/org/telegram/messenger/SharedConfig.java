@@ -28,7 +28,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.core.content.pm.ShortcutManagerCompat;
 
-import org.json.JSONObject;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.InputSerializedData;
@@ -46,9 +45,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -273,9 +270,6 @@ public class SharedConfig {
 
     public static String storageCacheDir;
 
-    private static String passportConfigJson = "";
-    private static HashMap<String, String> passportConfigMap;
-    public static int passportConfigHash;
 
     private static boolean configLoaded;
     private static final Object sync = new Object();
@@ -458,8 +452,6 @@ public class SharedConfig {
                 editor.putBoolean("pushStatSent", pushStatSent);
                 editor.putString("pushAuthKey", pushAuthKey != null ? Base64.encodeToString(pushAuthKey, Base64.DEFAULT) : "");
                 editor.putInt("lastLocalId", lastLocalId);
-                editor.putString("passportConfigJson", passportConfigJson);
-                editor.putInt("passportConfigHash", passportConfigHash);
                 editor.putBoolean("sortContactsByName", sortContactsByName);
                 editor.putBoolean("sortFilesByName", sortFilesByName);
                 editor.putInt("textSelectionHintShows", textSelectionHintShows);
@@ -536,8 +528,6 @@ public class SharedConfig {
             pushString = preferences.getString("pushString2", "");
             pushType = preferences.getInt("pushType", PushListenerController.PUSH_TYPE_FIREBASE);
             pushStatSent = preferences.getBoolean("pushStatSent", false);
-            passportConfigJson = preferences.getString("passportConfigJson", "");
-            passportConfigHash = preferences.getInt("passportConfigHash", 0);
             storageCacheDir = preferences.getString("storageCacheDir", null);
             proxyRotationEnabled = preferences.getBoolean("proxyRotationEnabled", false);
             proxyRotationTimeout = preferences.getInt("proxyRotationTimeout", ProxyRotationController.DEFAULT_TIMEOUT_INDEX);
@@ -747,35 +737,6 @@ public class SharedConfig {
 
     public static boolean isAutoplayGifs() {
         return LiteMode.isEnabled(LiteMode.FLAG_AUTOPLAY_GIFS);
-    }
-
-    public static boolean isPassportConfigLoaded() {
-        return passportConfigMap != null;
-    }
-
-    public static void setPassportConfig(String json, int hash) {
-        passportConfigMap = null;
-        passportConfigJson = json;
-        passportConfigHash = hash;
-        saveConfig();
-        getCountryLangs();
-    }
-
-    public static HashMap<String, String> getCountryLangs() {
-        if (passportConfigMap == null) {
-            passportConfigMap = new HashMap<>();
-            try {
-                JSONObject object = new JSONObject(passportConfigJson);
-                Iterator<String> iter = object.keys();
-                while (iter.hasNext()) {
-                    String key = iter.next();
-                    passportConfigMap.put(key.toUpperCase(), object.getString(key).toUpperCase());
-                }
-            } catch (Throwable e) {
-                FileLog.e(e);
-            }
-        }
-        return passportConfigMap;
     }
 
     public static boolean isAppUpdateAvailable() {

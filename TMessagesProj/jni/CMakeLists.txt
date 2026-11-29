@@ -227,7 +227,6 @@ add_library(${NATIVE_LIB} SHARED
         ffmpeg_jni.cc
         fast-edge.cpp
         genann.c
-        secureid_ocr.cpp
         tde2e/bridge.cpp
         tests.cpp
 )

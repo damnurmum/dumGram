@@ -188,6 +188,22 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         }
     }
 
+    // the cloud passport secret is re-encrypted on password changes so the data stored with it survives,
+    // this tells a valid secret from garbage (moved here from the removed passport screen)
+    private static boolean checkSecret(byte[] secret, Long id) {
+        if (secret == null || secret.length != 32) {
+            return false;
+        }
+        int sum = 0;
+        for (int a = 0; a < secret.length; a++) {
+            sum += secret[a] & 0xff;
+        }
+        if (sum % 255 != 239) {
+            return false;
+        }
+        return id == null || Utilities.bytesToLong(Utilities.computeSHA256(secret)) == id;
+    }
+
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
@@ -1012,7 +1028,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
             byte[] iv = new byte[16];
             System.arraycopy(passwordHash, 32, iv, 0, 16);
             Utilities.aesCbcEncryptionByteArraySafe(currentSecret, key, iv, 0, currentSecret.length, 0, 0);
-            if (!PassportActivity.checkSecret(passwordSettings.secure_settings.secure_secret, passwordSettings.secure_settings.secure_secret_id)) {
+            if (!checkSecret(passwordSettings.secure_settings.secure_secret, passwordSettings.secure_settings.secure_secret_id)) {
                 TL_account.updatePasswordSettings req = new TL_account.updatePasswordSettings();
                 req.password = getNewSrpPassword();
                 req.new_settings = new TL_account.passwordInputSettings();

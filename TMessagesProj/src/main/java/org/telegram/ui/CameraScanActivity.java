@@ -70,7 +70,6 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MrzRecognizer;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
@@ -103,10 +102,10 @@ public class CameraScanActivity extends BaseFragment {
     private @Nullable OrientationController.Request portraitRequest;
     private TextView titleTextView;
     private TextView descriptionText;
+    private TextView recognizedMrzView;
     private CameraView cameraView;
     private HandlerThread backgroundHandlerThread = new HandlerThread("ScanCamera");
     private Handler handler;
-    private TextView recognizedMrzView;
     private Paint paint = new Paint();
     private Paint cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Path path = new Path();
@@ -156,16 +155,11 @@ public class CameraScanActivity extends BaseFragment {
 
     private int currentType;
 
-    public static final int TYPE_MRZ = 0;
     public static final int TYPE_QR = 1;
     public static final int TYPE_QR_LOGIN = 2;
     public static final int TYPE_QR_WEB_BOT = 3;
 
     public interface CameraScanActivityDelegate {
-        default void didFindMrzInfo(MrzRecognizer.Result result) {
-
-        }
-
         default void didFindQr(String text) {
 
         }
@@ -294,10 +288,6 @@ public class CameraScanActivity extends BaseFragment {
             actionBar.setItemsColor(0xffffffff, false);
             actionBar.setItemsBackgroundColor(0xffffffff, false);
             actionBar.setTitleColor(0xffffffff);
-        } else if (currentType == TYPE_MRZ) {
-            ThemeBind.actionBarItemsColor(actionBar, Theme.key_windowBackgroundWhiteGrayText2, false);
-            ThemeBind.actionBarItemsBackgroundColor(actionBar, Theme.key_actionBarWhiteSelector, false);
-            ThemeBind.actionBarTitleColor(actionBar, Theme.key_actionBarDefaultTitle);
         } else {
             // overwritten with fixed white below (camera backdrop): no theme binding
             actionBar.setItemsColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2), false);
@@ -328,20 +318,14 @@ public class CameraScanActivity extends BaseFragment {
                 int width = MeasureSpec.getSize(widthMeasureSpec);
                 int height = MeasureSpec.getSize(heightMeasureSpec);
                 actionBar.measure(widthMeasureSpec, heightMeasureSpec);
-                if (currentType == TYPE_MRZ) {
-                    if (cameraView != null) {
-                        cameraView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec((int) (width * 0.704f), MeasureSpec.EXACTLY));
-                    }
-                } else {
-                    if (cameraView != null) {
-                        cameraView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-                    }
-                    recognizedMrzView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.UNSPECIFIED));
-                    if (galleryButton != null) {
-                        galleryButton.measure(MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY));
-                    }
-                    flashButton.measure(MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY));
+                if (cameraView != null) {
+                    cameraView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
                 }
+                recognizedMrzView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.UNSPECIFIED));
+                if (galleryButton != null) {
+                    galleryButton.measure(MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY));
+                }
+                flashButton.measure(MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(60), MeasureSpec.EXACTLY));
                 titleTextView.measure(MeasureSpec.makeMeasureSpec(width - dp(72), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.UNSPECIFIED));
                 if (currentType == TYPE_QR_WEB_BOT) {
                     descriptionText.measure(MeasureSpec.makeMeasureSpec(width - dp(72), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.UNSPECIFIED));
@@ -358,50 +342,40 @@ public class CameraScanActivity extends BaseFragment {
                 int height = b - t;
 
                 int y = 0;
-                if (currentType == TYPE_MRZ) {
-                    if (cameraView != null) {
-                        cameraView.layout(0, y, cameraView.getMeasuredWidth(), y + cameraView.getMeasuredHeight());
-                    }
-                    recognizedMrzView.setTextSize(TypedValue.COMPLEX_UNIT_PX, height / 22);
-                    recognizedMrzView.setPadding(0, 0, 0, height / 15);
-                    y = (int) (height * 0.65f);
-                    titleTextView.layout(dp(36), y, dp(36) + titleTextView.getMeasuredWidth(), y + titleTextView.getMeasuredHeight());
+                actionBar.layout(0, 0, actionBar.getMeasuredWidth(), actionBar.getMeasuredHeight());
+                if (cameraView != null) {
+                    cameraView.layout(0, 0, cameraView.getMeasuredWidth(), cameraView.getMeasuredHeight());
+                }
+                int size = (int) (Math.min(width, height) / 1.5f);
+                if (currentType == TYPE_QR) {
+                    y = (height - size) / 2 - titleTextView.getMeasuredHeight() - dp(30);
                 } else {
-                    actionBar.layout(0, 0, actionBar.getMeasuredWidth(), actionBar.getMeasuredHeight());
-                    if (cameraView != null) {
-                        cameraView.layout(0, 0, cameraView.getMeasuredWidth(), cameraView.getMeasuredHeight());
-                    }
-                    int size = (int) (Math.min(width, height) / 1.5f);
-                    if (currentType == TYPE_QR) {
-                        y = (height - size) / 2 - titleTextView.getMeasuredHeight() - dp(30);
-                    } else {
-                        y = (height - size) / 2 - titleTextView.getMeasuredHeight() - dp(64);
-                    }
-                    titleTextView.layout(dp(36), y, dp(36) + titleTextView.getMeasuredWidth(), y + titleTextView.getMeasuredHeight());
-                    if (currentType == TYPE_QR_WEB_BOT) {
-                        y += titleTextView.getMeasuredHeight() + dp(8);
-                        descriptionText.layout(dp(36), y, dp(36) + descriptionText.getMeasuredWidth(), y + descriptionText.getMeasuredHeight());
-                    }
-                    recognizedMrzView.layout(0, getMeasuredHeight() - recognizedMrzView.getMeasuredHeight(), getMeasuredWidth(), getMeasuredHeight());
+                    y = (height - size) / 2 - titleTextView.getMeasuredHeight() - dp(64);
+                }
+                titleTextView.layout(dp(36), y, dp(36) + titleTextView.getMeasuredWidth(), y + titleTextView.getMeasuredHeight());
+                if (currentType == TYPE_QR_WEB_BOT) {
+                    y += titleTextView.getMeasuredHeight() + dp(8);
+                    descriptionText.layout(dp(36), y, dp(36) + descriptionText.getMeasuredWidth(), y + descriptionText.getMeasuredHeight());
+                }
+                recognizedMrzView.layout(0, getMeasuredHeight() - recognizedMrzView.getMeasuredHeight(), getMeasuredWidth(), getMeasuredHeight());
 
-                    int x;
-                    if (needGalleryButton) {
-                        x = width / 2 + dp(35);
-                    } else {
-                        x = width / 2 - flashButton.getMeasuredWidth() / 2;
-                    }
-                    y = (height - size) / 2 + size + dp(80);
-                    flashButton.layout(x, y, x + flashButton.getMeasuredWidth(), y + flashButton.getMeasuredHeight());
+                int x;
+                if (needGalleryButton) {
+                    x = width / 2 + dp(35);
+                } else {
+                    x = width / 2 - flashButton.getMeasuredWidth() / 2;
+                }
+                y = (height - size) / 2 + size + dp(80);
+                flashButton.layout(x, y, x + flashButton.getMeasuredWidth(), y + flashButton.getMeasuredHeight());
 
-                    if (galleryButton != null) {
-                        x = width / 2 - dp(35) - galleryButton.getMeasuredWidth();
-                        galleryButton.layout(x, y, x + galleryButton.getMeasuredWidth(), y + galleryButton.getMeasuredHeight());
-                    }
+                if (galleryButton != null) {
+                    x = width / 2 - dp(35) - galleryButton.getMeasuredWidth();
+                    galleryButton.layout(x, y, x + galleryButton.getMeasuredWidth(), y + galleryButton.getMeasuredHeight());
                 }
 
                 if (currentType != TYPE_QR_WEB_BOT) {
                     y = (int) (height * 0.74f);
-                    int x = (int) (width * 0.05f);
+                    x = (int) (width * 0.05f);
                     descriptionText.layout(x, y, x + descriptionText.getMeasuredWidth(), y + descriptionText.getMeasuredHeight());
                 }
 
@@ -501,18 +475,13 @@ public class CameraScanActivity extends BaseFragment {
             initCameraView();
         }
 
-        if (currentType == TYPE_MRZ) {
-            ThemeBind.backgroundColor(actionBar, Theme.key_windowBackgroundWhite);
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-        } else {
-            actionBar.setBackgroundDrawable(null);
-            actionBar.setAddToContainer(false);
-            actionBar.setTitleColor(0xffffffff);
-            actionBar.setItemsColor(0xffffffff, false);
-            actionBar.setItemsBackgroundColor(0x22ffffff, false);
-            viewGroup.setBackgroundColor(0xFF000000);
-            viewGroup.addView(actionBar);
-        }
+        actionBar.setBackgroundDrawable(null);
+        actionBar.setAddToContainer(false);
+        actionBar.setTitleColor(0xffffffff);
+        actionBar.setItemsColor(0xffffffff, false);
+        actionBar.setItemsBackgroundColor(0x22ffffff, false);
+        viewGroup.setBackgroundColor(0xFF000000);
+        viewGroup.addView(actionBar);
 
         if (currentType == TYPE_QR_LOGIN || currentType == TYPE_QR_WEB_BOT) {
             actionBar.setTitle(LocaleController.getString(R.string.AuthAnotherClientScan));
@@ -621,166 +590,159 @@ public class CameraScanActivity extends BaseFragment {
         recognizedMrzView.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         recognizedMrzView.setAlpha(0);
 
-        if (currentType == TYPE_MRZ) {
-            titleTextView.setText(LocaleController.getString(R.string.PassportScanPassport));
-            descriptionText.setText(LocaleController.getString(R.string.PassportScanPassportInfo));
-            ThemeBind.textColor(titleTextView, Theme.key_windowBackgroundWhiteBlackText);
-            recognizedMrzView.setTypeface(Typeface.MONOSPACE);
+        if (needGalleryButton) {
+            //titleTextView.setText(LocaleController.getString(R.string.WalletScanCode));
         } else {
-            if (needGalleryButton) {
-                //titleTextView.setText(LocaleController.getString(R.string.WalletScanCode));
+            if (currentType == TYPE_QR || currentType == TYPE_QR_WEB_BOT) {
+                titleTextView.setText(LocaleController.getString(R.string.AuthAnotherClientScan));
             } else {
-                if (currentType == TYPE_QR || currentType == TYPE_QR_WEB_BOT) {
-                    titleTextView.setText(LocaleController.getString(R.string.AuthAnotherClientScan));
-                } else {
-                    String text = LocaleController.getString(R.string.AuthAnotherClientInfo5);
-                    SpannableStringBuilder spanned = new SpannableStringBuilder(text);
+                String text = LocaleController.getString(R.string.AuthAnotherClientInfo5);
+                SpannableStringBuilder spanned = new SpannableStringBuilder(text);
 
-                    String[] links = new String[] {
-                        LocaleController.getString(R.string.AuthAnotherClientDownloadClientUrl),
-                        LocaleController.getString(R.string.AuthAnotherWebClientUrl)
-                    };
-                    for (int i = 0; i < links.length; ++i) {
-                        text = spanned.toString();
-                        int index1 = text.indexOf('*');
-                        int index2 = text.indexOf('*', index1 + 1);
+                String[] links = new String[] {
+                    LocaleController.getString(R.string.AuthAnotherClientDownloadClientUrl),
+                    LocaleController.getString(R.string.AuthAnotherWebClientUrl)
+                };
+                for (int i = 0; i < links.length; ++i) {
+                    text = spanned.toString();
+                    int index1 = text.indexOf('*');
+                    int index2 = text.indexOf('*', index1 + 1);
 
-                        if (index1 != -1 && index2 != -1 && index1 != index2) {
-                            titleTextView.setMovementMethod(new AndroidUtilities.LinkMovementMethodMy());
-                            spanned.replace(index2, index2 + 1, " ");
-                            spanned.replace(index1, index1 + 1, " ");
-                            index1 += 1;
-                            index2 += 1;
-                            spanned.setSpan(new URLSpanNoUnderline(links[i], true), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                            spanned.setSpan(new TypefaceSpan(AndroidUtilities.bold()), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        } else {
-                            break;
-                        }
+                    if (index1 != -1 && index2 != -1 && index1 != index2) {
+                        titleTextView.setMovementMethod(new AndroidUtilities.LinkMovementMethodMy());
+                        spanned.replace(index2, index2 + 1, " ");
+                        spanned.replace(index1, index1 + 1, " ");
+                        index1 += 1;
+                        index2 += 1;
+                        spanned.setSpan(new URLSpanNoUnderline(links[i], true), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        spanned.setSpan(new TypefaceSpan(AndroidUtilities.bold()), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    } else {
+                        break;
                     }
-
-                    titleTextView.setLinkTextColor(0xffffffff);
-
-                    titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-                    titleTextView.setLineSpacing(dp(2), 1.0f);
-                    titleTextView.setPadding(0, 0, 0, 0);
-                    titleTextView.setText(spanned);
                 }
-            }
-            titleTextView.setTextColor(0xffffffff);
-            if (currentType == TYPE_QR_WEB_BOT) {
-                descriptionText.setTextColor(0x99ffffff);
-            }
-            recognizedMrzView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-            recognizedMrzView.setPadding(dp(10), 0, dp(10), dp(10));
-            if (needGalleryButton) {
-                //recognizedMrzView.setText(LocaleController.getString(R.string.WalletScanCodeNotFound));
-            } else {
-                recognizedMrzView.setText(LocaleController.getString(R.string.AuthAnotherClientNotFound));
-            }
-            viewGroup.addView(recognizedMrzView);
 
-            if (needGalleryButton) {
-                galleryButton = new ImageView(context);
-                galleryButton.setScaleType(ImageView.ScaleType.CENTER);
-                galleryButton.setImageResource(R.drawable.qr_gallery);
-                galleryButton.setBackgroundDrawable(Theme.createSelectorDrawableFromDrawables(Theme.createCircleDrawable(dp(60), 0x22ffffff), Theme.createCircleDrawable(dp(60), 0x44ffffff)));
-                viewGroup.addView(galleryButton);
-                galleryButton.setOnClickListener(currentImage -> {
-                    if (getParentActivity() == null) {
-                        return;
-                    }
-                    final Activity activity = getParentActivity();
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        if (activity.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                            activity.requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
-                            return;
-                        }
-                    } else if (Build.VERSION.SDK_INT >= 23) {
-                        if (activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                            activity.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
-                            return;
-                        }
-                    }
-                    PhotoAlbumPickerActivity fragment = new PhotoAlbumPickerActivity(PhotoAlbumPickerActivity.SELECT_TYPE_QR, false, false, null);
-                    fragment.setMaxSelectedPhotos(1, false);
-                    fragment.setAllowSearchImages(false);
-                    fragment.setDelegate(new PhotoAlbumPickerActivity.PhotoAlbumPickerActivityDelegate() {
-                        @Override
-                        public void didSelectPhotos(ArrayList<SendMessagesHelper.SendingMediaInfo> photos, boolean notify, int scheduleDate) {
-                            try {
-                                if (!photos.isEmpty()) {
-                                    SendMessagesHelper.SendingMediaInfo info = photos.get(0);
-                                    if (info.path != null) {
-                                        Point screenSize = AndroidUtilities.getRealScreenSize();
-                                        Bitmap bitmap = ImageLoader.loadBitmap(info.path, null, screenSize.x, screenSize.y, true);
-                                        QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
-                                        if (res != null) {
-                                            if (delegate != null) {
-                                                delegate.didFindQr(res.text);
-                                            }
-                                            removeSelfFromStack();
-                                        }
-                                    }
-                                }
-                            } catch (Throwable e) {
-                                FileLog.e(e);
-                            }
-                        }
+                titleTextView.setLinkTextColor(0xffffffff);
 
-                        @Override
-                        public void startPhotoSelectActivity() {
-                            try {
-                                Intent photoPickerIntent = new Intent(Intent.ACTION_PICK);
-                                photoPickerIntent.setType("image/*");
-                                getParentActivity().startActivityForResult(photoPickerIntent, 11);
-                            } catch (Exception e) {
-                                FileLog.e(e);
-                            }
-                        }
-                    });
-                    presentFragment(fragment);
-                });
+                titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+                titleTextView.setLineSpacing(dp(2), 1.0f);
+                titleTextView.setPadding(0, 0, 0, 0);
+                titleTextView.setText(spanned);
             }
+        }
+        titleTextView.setTextColor(0xffffffff);
+        if (currentType == TYPE_QR_WEB_BOT) {
+            descriptionText.setTextColor(0x99ffffff);
+        }
+        recognizedMrzView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        recognizedMrzView.setPadding(dp(10), 0, dp(10), dp(10));
+        if (needGalleryButton) {
+            //recognizedMrzView.setText(LocaleController.getString(R.string.WalletScanCodeNotFound));
+        } else {
+            recognizedMrzView.setText(LocaleController.getString(R.string.AuthAnotherClientNotFound));
+        }
+        viewGroup.addView(recognizedMrzView);
 
-            flashButton = new ImageView(context);
-            flashButton.setScaleType(ImageView.ScaleType.CENTER);
-            flashButton.setImageResource(R.drawable.qr_flashlight);
-            flashButton.setBackgroundDrawable(Theme.createCircleDrawable(dp(60), 0x22ffffff));
-            viewGroup.addView(flashButton);
-            flashButton.setOnClickListener(currentImage -> {
-                if (cameraView == null) {
+        if (needGalleryButton) {
+            galleryButton = new ImageView(context);
+            galleryButton.setScaleType(ImageView.ScaleType.CENTER);
+            galleryButton.setImageResource(R.drawable.qr_gallery);
+            galleryButton.setBackgroundDrawable(Theme.createSelectorDrawableFromDrawables(Theme.createCircleDrawable(dp(60), 0x22ffffff), Theme.createCircleDrawable(dp(60), 0x44ffffff)));
+            viewGroup.addView(galleryButton);
+            galleryButton.setOnClickListener(currentImage -> {
+                if (getParentActivity() == null) {
                     return;
                 }
-                CameraSessionWrapper session = cameraView.getCameraSession();
-                if (session != null) {
-                    ShapeDrawable shapeDrawable = (ShapeDrawable) flashButton.getBackground();
-                    if (flashAnimator != null) {
-                        flashAnimator.cancel();
-                        flashAnimator = null;
+                final Activity activity = getParentActivity();
+                if (Build.VERSION.SDK_INT >= 33) {
+                    if (activity.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                        activity.requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
+                        return;
                     }
-                    flashAnimator = new AnimatorSet();
-                    ObjectAnimator animator = ObjectAnimator.ofInt(shapeDrawable, AnimationProperties.SHAPE_DRAWABLE_ALPHA, flashButton.getTag() == null ? 0x44 : 0x22);
-                    animator.addUpdateListener(animation -> flashButton.invalidate());
-                    flashAnimator.playTogether(animator);
-                    flashAnimator.setDuration(200);
-                    flashAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
-                    flashAnimator.addListener(new AnimatorListenerAdapter() {
-                        @Override
-                        public void onAnimationEnd(Animator animation) {
-                            flashAnimator = null;
-                        }
-                    });
-                    flashAnimator.start();
-                    if (flashButton.getTag() == null) {
-                        flashButton.setTag(1);
-                        session.setCurrentFlashMode(Camera.Parameters.FLASH_MODE_TORCH);
-                    } else {
-                        flashButton.setTag(null);
-                        session.setCurrentFlashMode(Camera.Parameters.FLASH_MODE_OFF);
+                } else if (Build.VERSION.SDK_INT >= 23) {
+                    if (activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                        activity.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
+                        return;
                     }
                 }
+                PhotoAlbumPickerActivity fragment = new PhotoAlbumPickerActivity(PhotoAlbumPickerActivity.SELECT_TYPE_QR, false, false, null);
+                fragment.setMaxSelectedPhotos(1, false);
+                fragment.setAllowSearchImages(false);
+                fragment.setDelegate(new PhotoAlbumPickerActivity.PhotoAlbumPickerActivityDelegate() {
+                    @Override
+                    public void didSelectPhotos(ArrayList<SendMessagesHelper.SendingMediaInfo> photos, boolean notify, int scheduleDate) {
+                        try {
+                            if (!photos.isEmpty()) {
+                                SendMessagesHelper.SendingMediaInfo info = photos.get(0);
+                                if (info.path != null) {
+                                    Point screenSize = AndroidUtilities.getRealScreenSize();
+                                    Bitmap bitmap = ImageLoader.loadBitmap(info.path, null, screenSize.x, screenSize.y, true);
+                                    QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
+                                    if (res != null) {
+                                        if (delegate != null) {
+                                            delegate.didFindQr(res.text);
+                                        }
+                                        removeSelfFromStack();
+                                    }
+                                }
+                            }
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    }
+
+                    @Override
+                    public void startPhotoSelectActivity() {
+                        try {
+                            Intent photoPickerIntent = new Intent(Intent.ACTION_PICK);
+                            photoPickerIntent.setType("image/*");
+                            getParentActivity().startActivityForResult(photoPickerIntent, 11);
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
+                    }
+                });
+                presentFragment(fragment);
             });
         }
+
+        flashButton = new ImageView(context);
+        flashButton.setScaleType(ImageView.ScaleType.CENTER);
+        flashButton.setImageResource(R.drawable.qr_flashlight);
+        flashButton.setBackgroundDrawable(Theme.createCircleDrawable(dp(60), 0x22ffffff));
+        viewGroup.addView(flashButton);
+        flashButton.setOnClickListener(currentImage -> {
+            if (cameraView == null) {
+                return;
+            }
+            CameraSessionWrapper session = cameraView.getCameraSession();
+            if (session != null) {
+                ShapeDrawable shapeDrawable = (ShapeDrawable) flashButton.getBackground();
+                if (flashAnimator != null) {
+                    flashAnimator.cancel();
+                    flashAnimator = null;
+                }
+                flashAnimator = new AnimatorSet();
+                ObjectAnimator animator = ObjectAnimator.ofInt(shapeDrawable, AnimationProperties.SHAPE_DRAWABLE_ALPHA, flashButton.getTag() == null ? 0x44 : 0x22);
+                animator.addUpdateListener(animation -> flashButton.invalidate());
+                flashAnimator.playTogether(animator);
+                flashAnimator.setDuration(200);
+                flashAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                flashAnimator.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        flashAnimator = null;
+                    }
+                });
+                flashAnimator.start();
+                if (flashButton.getTag() == null) {
+                    flashButton.setTag(1);
+                    session.setCurrentFlashMode(Camera.Parameters.FLASH_MODE_TORCH);
+                } else {
+                    flashButton.setTag(null);
+                    session.setCurrentFlashMode(Camera.Parameters.FLASH_MODE_OFF);
+                }
+            }
+        });
 
         final OrientationController orientation = OrientationController.of(getParentActivity());
         if (orientation != null && portraitRequest == null) {
@@ -871,9 +833,6 @@ public class CameraScanActivity extends BaseFragment {
             }
         });
         ((ViewGroup) fragmentView).addView(cameraView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        if (currentType == TYPE_MRZ && recognizedMrzView != null) {
-            cameraView.addView(recognizedMrzView);
-        }
     }
 
     private void setPointsFromBounds(RectF bounds, PointF[] points) {
@@ -1073,100 +1032,83 @@ public class CameraScanActivity extends BaseFragment {
         final long from = SystemClock.elapsedRealtime();
         try {
             Size size = cameraView.getPreviewSize();
-            if (currentType == TYPE_MRZ) {
-                final MrzRecognizer.Result res = MrzRecognizer.recognize(bitmap, false);
-                if (res != null && !TextUtils.isEmpty(res.firstName) && !TextUtils.isEmpty(res.lastName) && !TextUtils.isEmpty(res.number) && res.birthDay != 0 && (res.expiryDay != 0 || res.doesNotExpire) && res.gender != MrzRecognizer.Result.GENDER_UNKNOWN) {
+            int side = (int) (Math.min(size.getWidth(), size.getHeight()) / 1.5f);
+            int x = (size.getWidth() - side) / 2;
+            int y = (size.getHeight() - side) / 2;
+
+            QrResult res = tryReadQr(null, size, x, y, side, bitmap);
+            if (recognized) {
+                recognizeIndex++;
+            }
+            if (res != null) {
+                recognizeFailed = 0;
+                recognizedText = res.text;
+                if (!recognized) {
                     recognized = true;
-                    CameraController.getInstance().stopPreview(cameraView.getCameraSession());
-                    AndroidUtilities.runOnUIThread(() -> {
-                        recognizedMrzView.setText(res.rawMRZ);
-                        recognizedMrzView.animate().setDuration(200).alpha(1f).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
-                        if (delegate != null) {
-                            delegate.didFindMrzInfo(res);
+                    qrLoading = delegate.processQr(recognizedText, () -> {
+                        if (cameraView != null && cameraView.getCameraSession() != null) {
+                            CameraController.getInstance().stopPreview(cameraView.getCameraSession());
                         }
-                        AndroidUtilities.runOnUIThread(this::finishFragment, 1200);
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (delegate != null) {
+                                delegate.didFindQr(recognizedText);
+                            }
+                            finishFragment();
+                        });
                     });
+                    recognizedStart = SystemClock.elapsedRealtime();
+                    AndroidUtilities.runOnUIThread(this::updateRecognized);
+                }
+                AndroidUtilities.runOnUIThread(() -> updateRecognizedBounds(res.bounds, res.cornerPoints));
+            } else if (recognized) {
+                recognizeFailed++;
+                if (recognizeFailed > 4 && !qrLoading) {
+                    recognized = false;
+                    recognizeIndex = 0;
+                    recognizedText = null;
+                    AndroidUtilities.runOnUIThread(this::updateRecognized);
+                    AndroidUtilities.runOnUIThread(requestShot, 500);
                     return;
                 }
-            } else {
-                int side = (int) (Math.min(size.getWidth(), size.getHeight()) / 1.5f);
-                int x = (size.getWidth() - side) / 2;
-                int y = (size.getHeight() - side) / 2;
+            }
 
-                QrResult res = tryReadQr(null, size, x, y, side, bitmap);
-                if (recognized) {
-                    recognizeIndex++;
+            if (( // finish because...
+                  (recognizeIndex == 0 && res != null && res.bounds == null && !qrLoading) || // first recognition doesn't have bounds
+                  (SystemClock.elapsedRealtime() - recognizedStart > 1000 && !qrLoading) // got more than 1 second and nothing is loading
+                ) && recognizedText != null) {
+                if (cameraView != null && cameraView.getCameraSession() != null && currentType != TYPE_QR_WEB_BOT) {
+                    CameraController.getInstance().stopPreview(cameraView.getCameraSession());
                 }
-                if (res != null) {
-                    recognizeFailed = 0;
-                    recognizedText = res.text;
-                    if (!recognized) {
-                        recognized = true;
-                        qrLoading = delegate.processQr(recognizedText, () -> {
-                            if (cameraView != null && cameraView.getCameraSession() != null) {
-                                CameraController.getInstance().stopPreview(cameraView.getCameraSession());
-                            }
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (delegate != null) {
-                                    delegate.didFindQr(recognizedText);
-                                }
-                                finishFragment();
-                            });
-                        });
-                        recognizedStart = SystemClock.elapsedRealtime();
-                        AndroidUtilities.runOnUIThread(this::updateRecognized);
+                String text = recognizedText;
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (delegate != null) {
+                        delegate.didFindQr(text);
                     }
-                    AndroidUtilities.runOnUIThread(() -> updateRecognizedBounds(res.bounds, res.cornerPoints));
-                } else if (recognized) {
-                    recognizeFailed++;
-                    if (recognizeFailed > 4 && !qrLoading) {
-                        recognized = false;
-                        recognizeIndex = 0;
-                        recognizedText = null;
-                        AndroidUtilities.runOnUIThread(this::updateRecognized);
-                        AndroidUtilities.runOnUIThread(requestShot, 500);
-                        return;
+                    if (currentType != TYPE_QR_WEB_BOT) {
+                        finishFragment();
                     }
-                }
-
-                if (( // finish because...
-                      (recognizeIndex == 0 && res != null && res.bounds == null && !qrLoading) || // first recognition doesn't have bounds
-                      (SystemClock.elapsedRealtime() - recognizedStart > 1000 && !qrLoading) // got more than 1 second and nothing is loading
-                    ) && recognizedText != null) {
-                    if (cameraView != null && cameraView.getCameraSession() != null && currentType != TYPE_QR_WEB_BOT) {
-                        CameraController.getInstance().stopPreview(cameraView.getCameraSession());
-                    }
-                    String text = recognizedText;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (delegate != null) {
-                            delegate.didFindQr(text);
+                });
+                if (currentType == TYPE_QR_WEB_BOT) {
+                    AndroidUtilities.runOnUIThread(()->{
+                        if (isFinishing()) {
+                            return;
                         }
-                        if (currentType != TYPE_QR_WEB_BOT) {
-                            finishFragment();
+
+                        recognizedText = null;
+                        recognized = false;
+                        requestShot.run();
+                        if (!recognized) {
+                            AndroidUtilities.runOnUIThread(this::updateRecognized, 500);
                         }
                     });
-                    if (currentType == TYPE_QR_WEB_BOT) {
-                        AndroidUtilities.runOnUIThread(()->{
-                            if (isFinishing()) {
-                                return;
-                            }
-
-                            recognizedText = null;
-                            recognized = false;
-                            requestShot.run();
-                            if (!recognized) {
-                                AndroidUtilities.runOnUIThread(this::updateRecognized, 500);
-                            }
-                        });
-                    }
-                } else if (recognized) {
-                    long delay = Math.max(16, 1000 / sps - (long) averageProcessTime);
-                    handler.postDelayed(() -> {
-                        if (cameraView != null) {
-                            processShot(cameraView.getTextureView().getBitmap());
-                        }
-                    }, delay);
                 }
+            } else if (recognized) {
+                long delay = Math.max(16, 1000 / sps - (long) averageProcessTime);
+                handler.postDelayed(() -> {
+                    if (cameraView != null) {
+                        processShot(cameraView.getTextureView().getBitmap());
+                    }
+                }, delay);
             }
         } catch (Throwable ignore) {
             onNoQrFound();

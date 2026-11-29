@@ -31,7 +31,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
-import org.telegram.messenger.SecureDocument;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLObject;
 
@@ -116,10 +115,6 @@ public class BackupImageView extends View {
 
     public void setOrientation(int angle, int invert, boolean center) {
         imageReceiver.setOrientation(angle, invert, center);
-    }
-
-    public void setImage(SecureDocument secureDocument, String filter) {
-        setImage(ImageLocation.getForSecureDocument(secureDocument), filter, null, null, null, null, null, 0, null);
     }
 
     public void setImage(ImageLocation imageLocation, String imageFilter, String ext, Drawable thumb, Object parentObject) {

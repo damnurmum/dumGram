@@ -144,7 +144,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
     private int deleteAccountRow;
     private int deleteAccountDetailRow;
     private int botsSectionRow;
-    private int passportRow;
     @Keep
     private int paymentsClearRow;
     @Keep
@@ -664,8 +663,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                 if (button != null) {
                     ThemeBind.textColor(button, Theme.key_text_RedBold);
                 }
-            } else if (position == passportRow) {
-                presentFragment(new PassportActivity(PassportActivity.TYPE_PASSWORD, 0, "", "", null, null, null, null, null));
             } else if (position == botsBiometryRow) {
                 presentFragment(new BotBiometrySettings());
             }
@@ -782,11 +779,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         deleteAccountRow = rowCount++;
         deleteAccountDetailRow = rowCount++;
         botsSectionRow = rowCount++;
-        if (getUserConfig().hasSecureData) {
-            passportRow = rowCount++;
-        } else {
-            passportRow = -1;
-        }
         paymentsClearRow = rowCount++;
         if (!biometryBots.isEmpty()) {
             botsBiometryRow = rowCount++;
@@ -1052,7 +1044,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     position == deleteAccountRow && !getContactsController().getLoadingDeleteInfo() ||
                     position == newChatsRow && !getContactsController().getLoadingGlobalSettings() ||
                     position == emailLoginRow || position == paymentsClearRow || position == secretMapRow ||
-                    position == contactsSyncRow || position == passportRow || position == contactsDeleteRow ||
+                    position == contactsSyncRow || position == contactsDeleteRow ||
                     position == contactsSuggestRow || position == autoDeleteMesages || position == botsBiometryRow;
         }
 
@@ -1196,8 +1188,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     } else if (position == noncontactsRow) {
                         value = getString(feeValue ? R.string.ContactsAndFee : noncontactsValue ? R.string.ContactsAndPremium : R.string.P2PEverybody);
                         textCell.setTextAndValue(getMessagesController().newNoncontactPeersRequirePremiumWithoutOwnpremium && !getMessagesController().starsPaidMessagesAvailable ? getString(R.string.PrivacyMessages) : addPremiumStar(getString(R.string.PrivacyMessages)), value, musicRow != -1);
-                    } else if (position == passportRow) {
-                        textCell.setText(getString("TelegramPassport", R.string.TelegramPassport), true);
                     } else if (position == deleteAccountRow) {
                         if (getContactsController().getLoadingDeleteInfo()) {
                             showLoading = true;
@@ -1405,7 +1395,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
 
         @Override
         public int getItemViewType(int position) {
-            if (position == passportRow || position == lastSeenRow || position == phoneNumberRow ||
+            if (position == lastSeenRow || position == phoneNumberRow ||
                     position == deleteAccountRow || position == webSessionsRow || position == groupsRow || position == paymentsClearRow ||
                     position == secretMapRow || position == contactsDeleteRow || position == botsBiometryRow) {
                 return 0;
